@@ -7,10 +7,6 @@ namespace Engine
 {
     namespace
     {
-        // steady_clock, not system_clock: it cannot go backwards (e.g. on
-        // NTP adjustment or a manual clock change), which system_clock can.
-        // A frame delta that goes negative would corrupt any physics or
-        // animation integration downstream.
         std::chrono::steady_clock::time_point s_StartTime;
     }
 
