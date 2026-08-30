@@ -7,11 +7,6 @@
 
 namespace Engine
 {
-    /// Common base for key events: every concrete key event carries a
-    /// KeyCode, so the shared accessor belongs here rather than being
-    /// duplicated in each subclass. This is the "real architectural value"
-    /// case for a shared base — not used for polymorphic storage, purely to
-    /// avoid repeating GetKeyCode() three times.
     class KeyEvent : public Event
     {
     public:
