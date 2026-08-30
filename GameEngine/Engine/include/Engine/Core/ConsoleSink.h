@@ -33,7 +33,7 @@ namespace Engine
         /// Returns a snapshot copy, not a reference to the live buffer:
         /// ConsolePanel reads this from the main thread during
         /// OnImGuiRender, but log calls (and therefore sink_it_) can
-        /// happen from any thread at any time (M14's job system will make
+        /// happen from any thread at any time (M14's job system makes
         /// this a real, not hypothetical, concern) - handing back a copy
         /// under the same lock sink_it_ uses avoids ConsolePanel ever
         /// iterating a buffer that a concurrent log call is mutating.
