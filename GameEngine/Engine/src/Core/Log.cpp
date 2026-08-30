@@ -17,11 +17,11 @@ namespace Engine
     {
         // Idempotent by necessity, not by accident: every test file that
         // uses logging guards its own Log::Init() call with a
-        // translation-unit-local static bool (see CoreTests.cpp,
-        // ApplicationTests.cpp). Those guards don't share state with each
-        // other, so within one test binary Init() legitimately gets called
-        // more than once. Without this early-out, spdlog::register_logger
-        // throws "logger already exists" on the second call.
+        // translation-unit-local static bool. Those guards don't share
+        // state with each other, so within one test binary Init()
+        // legitimately gets called more than once. Without this
+        // early-out, spdlog::register_logger throws "logger already
+        // exists" on the second call.
         if (s_CoreLogger != nullptr)
         {
             return;
@@ -36,9 +36,7 @@ namespace Engine
         s_ConsoleSink = std::make_shared<ConsoleSink>();
         // No %^...%$ ANSI color wrapping here (unlike the terminal sink
         // above): those escape codes are meaningless to ImGui's text
-        // rendering, which colors each entry itself based on LogEntry::Level
-        // (see ConsolePanel) - baking ANSI codes into the captured string
-        // would just show up as literal garbage characters in the panel.
+        // rendering, which colors each entry itself based on LogEntry::Level.
         s_ConsoleSink->set_pattern("[%T] %n: %v");
         sinks.push_back(s_ConsoleSink);
 
