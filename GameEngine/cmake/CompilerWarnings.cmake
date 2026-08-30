@@ -1,6 +1,6 @@
 # Applies a strict, consistent warning set to a given target.
-# Kept in one place so every target (Engine, Sandbox, Tests) is held to the
-# same bar instead of copy-pasting flag lists into each CMakeLists.txt.
+# Kept in one place so every target (Engine, Sandbox, Tests) is held to
+# the same bar instead of copy-pasting flag lists into each CMakeLists.txt.
 function(engine_set_warnings target_name)
     set(MSVC_WARNINGS
         /W4
