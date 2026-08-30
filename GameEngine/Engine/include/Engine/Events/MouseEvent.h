@@ -59,7 +59,6 @@ namespace Engine
         float m_YOffset;
     };
 
-    /// Shared base for the two button events, same rationale as KeyEvent.
     class MouseButtonEvent : public Event
     {
     public:
