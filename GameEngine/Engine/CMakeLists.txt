@@ -70,6 +70,7 @@ target_compile_definitions(Engine
 )
 
 engine_set_warnings(Engine)
+engine_enable_coverage(Engine)
 
 set_target_properties(Engine PROPERTIES
     CXX_STANDARD 20
