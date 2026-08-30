@@ -9,17 +9,6 @@ namespace Engine
     class ConsoleSink; // see Core/ConsoleSink.h - forward-declared here so ordinary logging call sites don't pull it in
 }
 
-// NOTE on a design trade-off, not a mistake to silently paper over:
-// An earlier version of this header forward-declared spdlog::logger to keep
-// spdlog out of Engine's public API entirely. That does not work: the
-// ENGINE_*_LOG macros below call ->trace()/->info() at the *call site* in
-// Sandbox/Tests, which requires the complete type there, not just a pointer
-// to an incomplete one. Fully hiding spdlog would mean replacing these
-// macros with non-template Log:: methods taking pre-formatted strings,
-// which throws away spdlog's compile-time format-string checking for a
-// stable, well-regarded dependency. That trade isn't worth it here, so
-// Engine's public logging API does depend on spdlog's logger type.
-
 namespace Engine
 {
     /// Facade over the engine's logging backend.
@@ -35,9 +24,6 @@ namespace Engine
         Log() = delete; // Static utility class: never instantiated.
 
         /// Must be called once before any ENGINE_*_LOG macro is used.
-        /// Not done via static initialization because logger construction
-        /// order relative to other static objects would otherwise be
-        /// unspecified (the classic "static initialization order fiasco").
         static void Init();
 
         [[nodiscard]] static std::shared_ptr<spdlog::logger>& GetCoreLogger();
@@ -62,9 +48,6 @@ namespace Engine
 // ---------------------------------------------------------------------------
 // Convenience macros
 // ---------------------------------------------------------------------------
-// Macros (not functions) so spdlog's compile-time format-string checking and
-// source-location capture still work at the call site.
-
 #define ENGINE_CORE_TRACE(...)    ::Engine::Log::GetCoreLogger()->trace(__VA_ARGS__)
 #define ENGINE_CORE_INFO(...)     ::Engine::Log::GetCoreLogger()->info(__VA_ARGS__)
 #define ENGINE_CORE_WARN(...)     ::Engine::Log::GetCoreLogger()->warn(__VA_ARGS__)
