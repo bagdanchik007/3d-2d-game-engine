@@ -19,3 +19,4 @@ Nach `git fetch origin --tags` bereitet `python tools/version.py minor` die näc
 GitHub Actions kompiliert Release-Builds auf Windows und Linux, führt Catch2, cppcheck und git diff --check aus und archiviert Editor, Assets, Beispiel, Dokumentation und JUnit-Ergebnisse. Ein Tag auf einem in master enthaltenen Commit erzeugt nach erfolgreichen Checks einen Entwurf mit Prüfsummen. Dafür muss docs/notes/vX.Y.Z.md existieren. Erst nach manueller Startprüfung beider Pakete veröffentlichen.
 
 Die drei Regressionstests in `python tools/test_version.py` verwenden ausschließlich temporäre Testdaten. Die CI prüft die Einrückung geänderter Zeilen auf Tabulatoren, überflüssige Leerzeichen am Zeilenende und leere Abschlusszeilen.
+Die offiziellen Checkout- und Artefakt-Actions sind auf konkrete Commits festgelegt. SHA256SUMS im Verzeichnis der heruntergeladenen ZIPs mit sha256sum --check SHA256SUMS prüfen.
