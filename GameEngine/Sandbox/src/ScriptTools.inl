@@ -73,7 +73,7 @@
             }
             if (m_Debug)
             {
-                if (ImGui::SmallButton("Load Debug")) 
+                if (ImGui::SmallButton("Load Debug"))
                 {
                     m_DebugCommands.clear(); m_Step = 0; m_DebugTransform = {};
                     std::string error;

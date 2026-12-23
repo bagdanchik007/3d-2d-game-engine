@@ -1,0 +1,95 @@
+name: Engine
+on:
+  pull_request:
+    branches: [master, develop]
+  push:
+    branches: [develop, 'feature/**', 'fix/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate version and whitespace
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/master' }}
+        run: |
+          python3 tools/version.py
+          git diff --check "$BASE"...HEAD
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            python3 tools/version.py --tag "$GITHUB_REF_NAME"
+            git merge-base --is-ancestor HEAD origin/master
+            test -s "docs/notes/$GITHUB_REF_NAME.md"
+          fi
+      - name: Static analysis
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+          cppcheck --std=c++20 --enable=warning,performance,portability --error-exitcode=1 --suppress=missingIncludeSystem --suppress=unmatchedSuppression -IGameEngine/Engine/include GameEngine/Engine/src GameEngine/Sandbox/src GameEngine/Tests/src
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xorg-dev libgl1-mesa-dev
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+      - if: runner.os == 'Windows'
+        run: Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\msys64\ucrt64\bin"
+      - name: Configure and compile
+        shell: bash
+        run: |
+          cmake -S GameEngine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENGINE_BUILD_BENCHMARKS=OFF -DENGINE_WARNINGS_AS_ERRORS=ON -DCMAKE_CXX_COMPILER=g++
+          cmake --build build --parallel 3
+      - name: Catch2
+        run: ctest --test-dir build --output-on-failure --no-tests=error --output-junit results.xml
+      - name: Assemble editor
+        shell: bash
+        run: |
+          mkdir package
+          cp -r build/bin/Sandbox* build/bin/assets Examples docs README.md VERSION CHANGELOG.md WORLD_TOOLS.md build/results.xml package/
+          cmake -E chdir package cmake -E tar cf ../Editor-${{ runner.os }}.zip --format=zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Editor-${{ runner.os }}
+          path: Editor-*.zip
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [quality, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: artifacts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum artifacts/*.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file "docs/notes/$GITHUB_REF_NAME.md" artifacts/*.zip SHA256SUMS

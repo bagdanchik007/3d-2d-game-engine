@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.2.0 – in Entwicklung
+
+- Der Editor unterstützt 3D-Projekte, Terrain, Materialien, lokale Assets, Playtest, Skriptbefehle und lineare Graphen.
+- 2D-Renderer, orthografische Kamera und zugehörige Demos entfernt. Die frühere Implementierung bleibt unter v0.1.0 verfügbar.
+- VERSION steuert CMake. Der Build deaktiviert standardmäßig das fehlende Benchmark-Verzeichnis. GitHub Actions prüft Builds und erstellt Release-Entwürfe.
+
+## 0.1.0 – Archiv
+
+Der ursprüngliche 2D-/3D-Quellstand entspricht Commit c945586. Der Tag wurde rückwirkend anhand der CMake-Version gesetzt.
