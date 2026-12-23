@@ -17,3 +17,5 @@ Der Editor liegt in build/portfolio/bin neben assets. Unter Linux mit einer graf
 Nach `git fetch origin --tags` bereitet `python tools/version.py minor` die nächste Minor-Version vor. Auch major und patch stehen zur Wahl. Das Skript setzt nachgeordnete Felder zurück und lehnt bereits erreichte Versionen ab. Die Prüfung `python tools/version.py --tag v0.2.0` vergleicht den vorgesehenen Tag mit VERSION.
 
 GitHub Actions kompiliert Release-Builds auf Windows und Linux, führt Catch2, cppcheck und git diff --check aus und archiviert Editor, Assets, Beispiel, Dokumentation und JUnit-Ergebnisse. Ein Tag auf einem in master enthaltenen Commit erzeugt nach erfolgreichen Checks einen Entwurf mit Prüfsummen. Dafür muss docs/notes/vX.Y.Z.md existieren. Erst nach manueller Startprüfung beider Pakete veröffentlichen.
+
+Die drei Regressionstests in `python tools/test_version.py` verwenden ausschließlich temporäre Testdaten. Die CI prüft die Einrückung geänderter Zeilen auf Tabulatoren, überflüssige Leerzeichen am Zeilenende und leere Abschlusszeilen.

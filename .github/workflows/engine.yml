@@ -23,7 +23,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || 'origin/master' }}
         run: |
           python3 tools/version.py
-          git diff --check "$BASE"...HEAD
+          python3 tools/test_version.py
+          git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,tab-in-indent diff --check "$BASE"...HEAD
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             python3 tools/version.py --tag "$GITHUB_REF_NAME"
             git merge-base --is-ancestor HEAD origin/master
@@ -67,7 +68,7 @@ jobs:
         shell: bash
         run: |
           mkdir package
-          cp -r build/bin/Sandbox* build/bin/assets Examples docs README.md VERSION CHANGELOG.md WORLD_TOOLS.md build/results.xml package/
+          cp -r build/bin/Sandbox* build/bin/assets Examples docs README.md VERSION CHANGELOG.md WORLD_TOOLS.md CONTRIBUTING.md ROADMAP.md build/results.xml package/
           cmake -E chdir package cmake -E tar cf ../Editor-${{ runner.os }}.zip --format=zip .
       - uses: actions/upload-artifact@v4
         with:
