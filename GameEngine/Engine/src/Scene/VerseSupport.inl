@@ -17,7 +17,8 @@
         while (std::getline(input, line))
         {
             ++numberLine;
-            line = line.substr(0, line.find('#'));
+            if (const auto comment = line.find('#'); comment != std::string::npos)
+                line.resize(comment);
             const auto first = line.find_first_not_of(" \t\r");
             if (first == std::string::npos) continue;
             const auto last = line.find_last_not_of(" \t\r");

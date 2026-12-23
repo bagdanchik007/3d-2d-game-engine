@@ -16,7 +16,8 @@ namespace Engine::Scene
         while (std::getline(input, line))
         {
             ++number;
-            line = line.substr(0, line.find('#'));
+            if (const auto comment = line.find('#'); comment != std::string::npos)
+                line.resize(comment);
             std::istringstream row(line);
             std::string op, extra;
             if (!(row >> op)) continue;

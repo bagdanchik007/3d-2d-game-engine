@@ -27,7 +27,7 @@ namespace
     {
     public:
         HeadlessApplication()
-            : Application("Test", &Test::NullWindow::Create)
+            : Application("Test", &Test::NullWindow::CreateForTest)
         {
         }
     };

@@ -46,9 +46,8 @@ namespace Sandbox
     {
     public:
         FramebufferBlit()
+            : m_Shader(Engine::Shader::Create(kBlitVertexSource, kBlitFragmentSource))
         {
-            m_Shader = Engine::Shader::Create(kBlitVertexSource, kBlitFragmentSource);
-
             constexpr float vertices[] = {
                 // x,     y,     u,    v
                 -1.0f, -1.0f, 0.0f, 0.0f,

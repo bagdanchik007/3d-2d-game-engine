@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <regex>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -24,7 +25,10 @@ namespace Sandbox
         static std::vector<Entry> Read(const std::filesystem::path& path)
         {
             std::ifstream input(path);
-            const std::string text((std::istreambuf_iterator<char>(input)), {});
+            if (!input) return {};
+            std::ostringstream data;
+            data << input.rdbuf();
+            const auto text = data.str();
             const std::regex item(R"json(\{\s*"name"\s*:\s*"([A-Za-z0-9 _-]{1,63})"\s*,\s*"action"\s*:\s*"(cube|terrain|light|avatar|label)"\s*\})json");
             std::vector<Entry> result;
             for (std::sregex_iterator it(text.begin(), text.end(), item), end; it != end; ++it)

@@ -31,7 +31,7 @@ namespace Engine::Test
 
         [[nodiscard]] void* GetNativeWindow() const override { return nullptr; }
 
-        [[nodiscard]] static std::unique_ptr<Window> Create(const WindowProps& props)
+        [[nodiscard]] static std::unique_ptr<Window> CreateForTest(const WindowProps& props)
         {
             return std::make_unique<NullWindow>(props);
         }

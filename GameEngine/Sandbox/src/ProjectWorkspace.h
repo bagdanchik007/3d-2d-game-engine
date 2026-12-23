@@ -219,7 +219,9 @@ namespace Sandbox
                     if (!std::filesystem::exists(filePath)) return;
                     if (std::filesystem::file_size(filePath) > 8190) throw std::runtime_error("Script exceeds 8190 bytes");
                     std::ifstream file(filePath);
-                    script.Source.assign(std::istreambuf_iterator<char>(file), {});
+                    std::ostringstream data;
+                    data << file.rdbuf();
+                    script.Source = data.str();
                     if (!file.eof() && file.fail()) throw std::runtime_error("Cannot read script file");
                 });
                 scene = std::move(loaded);
