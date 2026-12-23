@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 – in Entwicklung
+## 0.3.0 – in Entwicklung
+
+- ProjectStore trennt Dateizugriffe vom Editor. Ordner und Manifest lassen sich direkt öffnen.
+- Projektformat 2 legt für Szene und Skripte einen Speicherstand pro Speichervorgang an. Alte Projekte werden erst beim Speichern migriert.
+- Open previous save öffnet den Vorgänger. Bei einem zwischenzeitlichen Speicherstand aus einem anderen Fenster wird das Speichern abgelehnt.
+
+## 0.2.0 – 3D-Editor
 
 - Der Editor unterstützt 3D-Projekte, Terrain, Materialien, lokale Assets, Playtest, Skriptbefehle und lineare Graphen.
 - 2D-Renderer, orthografische Kamera und zugehörige Demos entfernt. Die frühere Implementierung bleibt unter v0.1.0 verfügbar.

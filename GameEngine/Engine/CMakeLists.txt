@@ -21,6 +21,7 @@ add_library(Engine STATIC
     src/Renderer/PerspectiveCameraController.cpp
     src/Assets/AssetManager.cpp
     src/Physics/PhysicsWorld.cpp
+    src/Project/ProjectStore.cpp
     src/Scene/Scene.cpp
     src/Scene/BehaviorScript.cpp
     src/Scene/SceneSerializer.cpp

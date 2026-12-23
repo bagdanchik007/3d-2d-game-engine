@@ -1,6 +1,12 @@
 # Editor
 
-**Implementiert** sind Projektordner mit Project.engineproj, Scenes/Main.scene.yaml, Assets und Scripts. Strg+N legt ein neues Verzeichnis an. Strg+O öffnet den Ordner mit dem Manifest. Strg+S speichert die Szene und die Skripte. Lokale Projekte unter Projects sind von Git ausgeschlossen.
+## Projektformat 2 ab Version 0.3.0
+
+- Strg+N erstellt ein Projekt in einem neuen Ordner. Strg+O akzeptiert den Ordner oder Project.engineproj. Unter Projects bleiben eigene Projekte lokal.
+- Strg+S schreibt Szene und Skripte unter Saves/<ID>/Scenes/Main.scene.yaml und Saves/<ID>/Scripts. In Project.engineproj steht die aktive ID in Zeile zwei und die vorherige in Zeile drei. Externe Skriptänderungen vor dem Speichern durch erneutes Öffnen laden.
+- Ein Projekt aus 0.2.0 bleibt beim Öffnen unverändert. Erst Speichern stellt das Manifest auf Format 2 um. Eine Kopie anlegen, falls das Projekt weiterhin in 0.2.0 geöffnet werden soll. Die bisherigen Scenes- und Scripts-Ordner bleiben erhalten.
+- Zum Wiederherstellen Strg+O drücken, **Open previous save** aktivieren und das Projekt öffnen. Nach Prüfung mit Strg+S einen neuen Stand anlegen. Das funktioniert auch bei defekter aktueller Szene, solange das Manifest lesbar ist.
+- Assets und Editor-Einstellungen werden gemeinsam genutzt. Alte und unvollständige Speicherordner werden nicht automatisch gelöscht. Für ein vollständiges Backup den gesamten Projektordner kopieren. Gleichzeitiges Bearbeiten in mehreren Fenstern vermeiden.
 
 ## Kurzer Funktionstest
 
