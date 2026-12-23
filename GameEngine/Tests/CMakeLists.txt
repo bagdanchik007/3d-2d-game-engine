@@ -1,4 +1,5 @@
 add_executable(EngineTests
+    src/TestMain.cpp
     src/CoreTests.cpp
     src/TimestepTests.cpp
     src/EventTests.cpp
@@ -19,6 +20,7 @@ add_executable(EngineTests
     src/Physics/RigidBodyTests.cpp
     src/Physics/PhysicsWorldTests.cpp
     src/Scene/SceneTests.cpp
+    src/BehaviorScriptTests.cpp
     src/Scene/SceneSerializerTests.cpp
     src/ConsoleSinkTests.cpp
     src/ProfilerTests.cpp
@@ -28,7 +30,7 @@ add_executable(EngineTests
 target_link_libraries(EngineTests
     PRIVATE
         Engine
-        Catch2::Catch2WithMain
+        Catch2::Catch2
 )
 
 engine_set_warnings(EngineTests)

@@ -11,7 +11,7 @@ namespace Sandbox
     namespace
     {
         constexpr const char* kBlitVertexSource = R"(
-            #version 450 core
+            #version 330 core
             layout(location = 0) in vec2 a_Position;
             layout(location = 1) in vec2 a_TexCoord;
 
@@ -25,7 +25,7 @@ namespace Sandbox
         )";
 
         constexpr const char* kBlitFragmentSource = R"(
-            #version 450 core
+            #version 330 core
             in vec2 v_TexCoord;
             uniform sampler2D u_Texture;
             out vec4 o_Color;

@@ -1,4 +1,4 @@
-#version 450 core
+#version 330 core
 in vec3 v_WorldPosition;
 in vec3 v_WorldNormal;
 

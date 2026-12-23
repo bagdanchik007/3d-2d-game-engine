@@ -364,3 +364,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+build/
+
+/Sandbox.exe
+.env
+.env.*
+*.pem
+*.key
+/Projects/

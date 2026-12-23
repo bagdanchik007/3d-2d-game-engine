@@ -11,6 +11,8 @@
 
 #include <GLFW/glfw3.h>
 
+#include <stdexcept>
+
 namespace Engine
 {
     namespace
@@ -52,16 +54,23 @@ namespace Engine
         {
             glfwSetErrorCallback(GLFWErrorCallback);
             const int success = glfwInit();
-            ENGINE_CORE_ASSERT(success, "Could not initialize GLFW");
+            if (!success)
+                throw std::runtime_error("Could not initialize GLFW");
         }
 
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 5);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE); // required for a core profile context on macOS; harmless elsewhere
 
         m_Window = glfwCreateWindow(
             static_cast<int>(props.Width), static_cast<int>(props.Height), m_Data.Title.c_str(), nullptr, nullptr);
+        if (m_Window == nullptr)
+        {
+            if (s_GLFWWindowCount == 0)
+                glfwTerminate();
+            throw std::runtime_error("Could not create an OpenGL 3.3 window. Check your graphics driver and GPU support.");
+        }
         ++s_GLFWWindowCount;
 
         m_Context = std::make_unique<OpenGLContext>(m_Window);

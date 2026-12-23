@@ -33,6 +33,7 @@ namespace Engine
         void SetPerspective(float aspectRatio) noexcept
         {
             m_ProjectionMatrix = Math::Mat4::Perspective(m_FovY, aspectRatio, m_NearClip, m_FarClip);
+            m_ViewProjectionMatrix = m_ProjectionMatrix * m_ViewMatrix;
         }
 
         [[nodiscard]] const Math::Vec3& GetPosition() const noexcept { return m_Position; }

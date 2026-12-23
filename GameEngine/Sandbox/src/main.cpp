@@ -1,38 +1,38 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Renderer/RenderCommand.h"
-#include "Engine/Renderer/Renderer2D.h"
 #include "Engine/UI/ImGuiLayer.h"
 #include "AssetManagerLayer.h"
-#include "AsyncLoadingLayer.h"
 #include "EditorLayer.h"
 #include "ExampleLayer.h"
 #include "Mesh3DLayer.h"
 #include "PhysicsDemoLayer.h"
-#include "Renderer2DLayer.h"
 #include "SceneHierarchyLayer.h"
-#include "TriangleLayer.h"
+
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+#ifdef _WIN32
+int RunSoftwareShowcase();
+#endif
 
 namespace Sandbox
 {
     class SandboxApp final : public Engine::Application
     {
     public:
-        SandboxApp()
+        explicit SandboxApp(const char* demo)
             : Application("Sandbox")
         {
-            // *this refers to the already-constructed Application base
-            // subobject here, so ExampleLayer's stored Application&
-            // reference is valid for its entire lifetime.
-            PushLayer(std::make_unique<ExampleLayer>(*this));
-            PushLayer(std::make_unique<TriangleLayer>());
-            PushLayer(std::make_unique<Renderer2DLayer>());
-            PushLayer(std::make_unique<Mesh3DLayer>());
-            PushLayer(std::make_unique<AssetManagerLayer>());
-            PushLayer(std::make_unique<PhysicsDemoLayer>());
-            PushLayer(std::make_unique<SceneHierarchyLayer>());
-            PushLayer(std::make_unique<EditorLayer>());
-            PushLayer(std::make_unique<AsyncLoadingLayer>());
+            const std::string choice(demo);
+            if (choice == "mesh") PushLayer(std::make_unique<Mesh3DLayer>());
+            else if (choice == "assets") PushLayer(std::make_unique<AssetManagerLayer>());
+            else if (choice == "physics") PushLayer(std::make_unique<PhysicsDemoLayer>());
+            else if (choice == "hierarchy") PushLayer(std::make_unique<SceneHierarchyLayer>());
+            else if (choice == "example") PushLayer(std::make_unique<ExampleLayer>(*this));
+            else PushLayer(std::make_unique<EditorLayer>());
 
             // Pushed as an overlay (see LayerStack/Layer.h, M2): must sit
             // above every other layer so it gets first refusal on events
@@ -46,11 +46,27 @@ namespace Sandbox
 
 } // namespace Sandbox
 
-int main()
+int main(int argc, char** argv)
 {
+    // The distributed executable can live in the repository root.
+    // Resolve assets relative to the executable or the source tree.
+    std::error_code pathError;
+    const auto executableDir = std::filesystem::absolute(argv[0], pathError).parent_path();
+    if (!pathError)
+    {
+        if (std::filesystem::exists(executableDir / "assets", pathError))
+            std::filesystem::current_path(executableDir, pathError);
+        else if (std::filesystem::exists(executableDir / "GameEngine/Sandbox/assets", pathError))
+            std::filesystem::current_path(executableDir / "GameEngine/Sandbox", pathError);
+    }
     Engine::Log::Init();
-
-    Sandbox::SandboxApp app;
+#ifdef _WIN32
+    if (argc > 1 && std::string(argv[1]) == "--software")
+        return RunSoftwareShowcase();
+#endif
+    try
+    {
+        Sandbox::SandboxApp app(argc > 1 ? argv[1] : "editor");
 
     // Deliberately NOT called from inside Application's constructor: doing
     // so would call real GL functions even when Application is constructed
@@ -59,12 +75,20 @@ int main()
     // pointers at all - that would crash instead of skip. Only an app that
     // actually intends to render calls this, and only after its window
     // (and GL context) already exist.
-    Engine::RenderCommand::Init();
-    Engine::Renderer2D::Init();
+        Engine::RenderCommand::Init();
 
-    app.Run();
+        app.Run();
 
-    Engine::Renderer2D::Shutdown();
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << "Unable to start the showcase: " << error.what() << '\n';
+#ifdef _WIN32
+        if (argc == 1 || std::string(argv[1]) == "editor")
+            return RunSoftwareShowcase();
+#endif
+        return 1;
+    }
 
     return 0;
 }

@@ -11,7 +11,7 @@ namespace Engine::Editor
 {
     void SceneHierarchyPanel::OnImGuiRender()
     {
-        ImGui::Begin("Scene Hierarchy");
+        ImGui::Begin("Outliner");
 
         if (m_Context != nullptr)
         {
