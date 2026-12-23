@@ -1,8 +1,15 @@
 cmake_minimum_required(VERSION 3.24)
 
+# yaml-cpp 0.8.0 still declares an older minimum CMake version.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.0)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Minimum policy version for dependencies")
+endif()
+
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION" ENGINE_VERSION LIMIT_COUNT 1)
 project(GameEngine
-    VERSION 0.1.0
-    DESCRIPTION "Portfolio 2D/3D Game Engine"
+    VERSION ${ENGINE_VERSION}
+    DESCRIPTION "Portfolio 3D Game Engine"
     LANGUAGES CXX
 )
 
@@ -26,7 +33,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 # ---------------------------------------------------------------------------
 option(ENGINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(ENGINE_BUILD_TESTS "Build the Tests target" ON)
-option(ENGINE_BUILD_BENCHMARKS "Build the Benchmarks target" ON)
+option(ENGINE_BUILD_BENCHMARKS "Build the Benchmarks target" OFF)
 option(ENGINE_ENABLE_ASSERTS "Compile ENGINE_ASSERT checks into the binary" ON)
 option(ENGINE_ENABLE_COVERAGE "Instrument Engine/Tests with GCC/Clang source-based coverage flags" OFF)
 
@@ -92,6 +99,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
+# yaml-cpp 0.8.0 relies on a transitive <cstdint> include removed by newer GCC.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+    target_compile_options(yaml-cpp PRIVATE -include cstdint)
+endif()
+
 # ImGui ships no CMakeLists.txt of its own (by design - it's meant to be
 # dropped into a project's own build), so this fetches source only, without
 # FetchContent_MakeAvailable's automatic add_subdirectory step. The actual
@@ -103,7 +115,7 @@ FetchContent_Declare(
     GIT_TAG        v1.90.9
     GIT_SHALLOW    TRUE
 )
-FetchContent_Populate(imgui)
+FetchContent_MakeAvailable(imgui)
 
 if(ENGINE_BUILD_BENCHMARKS)
     set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)

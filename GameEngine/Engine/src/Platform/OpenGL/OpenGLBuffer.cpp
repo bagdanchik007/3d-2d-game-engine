@@ -8,14 +8,14 @@ namespace Engine
 
     OpenGLVertexBuffer::OpenGLVertexBuffer(const float* vertices, std::uint32_t size)
     {
-        glCreateBuffers(1, &m_RendererID);
-        glNamedBufferData(m_RendererID, size, vertices, GL_STATIC_DRAW);
+        glGenBuffers(1, &m_RendererID);
+        glBindBuffer(GL_ARRAY_BUFFER, m_RendererID); glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW); glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     OpenGLVertexBuffer::OpenGLVertexBuffer(std::uint32_t size)
     {
-        glCreateBuffers(1, &m_RendererID);
-        glNamedBufferData(m_RendererID, size, nullptr, GL_DYNAMIC_DRAW);
+        glGenBuffers(1, &m_RendererID);
+        glBindBuffer(GL_ARRAY_BUFFER, m_RendererID); glBufferData(GL_ARRAY_BUFFER, size, nullptr, GL_DYNAMIC_DRAW); glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     OpenGLVertexBuffer::~OpenGLVertexBuffer()
@@ -35,7 +35,7 @@ namespace Engine
 
     void OpenGLVertexBuffer::SetData(const void* data, std::uint32_t size)
     {
-        glNamedBufferSubData(m_RendererID, 0, size, data);
+        glBindBuffer(GL_ARRAY_BUFFER, m_RendererID); glBufferSubData(GL_ARRAY_BUFFER, 0, size, data); glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     std::shared_ptr<VertexBuffer> VertexBuffer::Create(const float* vertices, std::uint32_t size)
@@ -53,8 +53,8 @@ namespace Engine
     OpenGLIndexBuffer::OpenGLIndexBuffer(const std::uint32_t* indices, std::uint32_t count)
         : m_Count(count)
     {
-        glCreateBuffers(1, &m_RendererID);
-        glNamedBufferData(m_RendererID, static_cast<GLsizeiptr>(count) * sizeof(std::uint32_t), indices, GL_STATIC_DRAW);
+        glGenBuffers(1, &m_RendererID);
+        glBindBuffer(GL_ARRAY_BUFFER, m_RendererID); glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * sizeof(std::uint32_t), indices, GL_STATIC_DRAW); glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     OpenGLIndexBuffer::~OpenGLIndexBuffer()

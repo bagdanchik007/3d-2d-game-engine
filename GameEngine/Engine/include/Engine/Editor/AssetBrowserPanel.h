@@ -22,6 +22,11 @@ namespace Engine::Editor
         {
         }
 
+        void SetRoot(std::filesystem::path root)
+        {
+            m_RootDirectory = std::move(root);
+            m_CurrentDirectory = m_RootDirectory;
+        }
         void OnImGuiRender();
 
     private:

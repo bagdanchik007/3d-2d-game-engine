@@ -25,6 +25,8 @@ namespace Engine::Scene
 
         Scene(const Scene&) = delete;
         Scene& operator=(const Scene&) = delete;
+        Scene(Scene&&) noexcept = default;
+        Scene& operator=(Scene&&) noexcept = default;
 
         /// Creates an entity with IDComponent (fresh random UUID),
         /// TagComponent, TransformComponent, and RelationshipComponent

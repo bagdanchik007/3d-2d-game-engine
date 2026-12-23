@@ -1,4 +1,6 @@
 #include "Engine/Scene/SceneSerializer.h"
+#include "Engine/Scene/BehaviorScript.h"
+#include <stdexcept>
 
 #include "Engine/Core/Log.h"
 #include "Engine/ECS/View.h"
@@ -72,6 +74,48 @@ namespace Engine::Scene
                 out << YAML::EndMap;
             }
 
+            if (registry.HasComponent<RenderableComponent>(entity))
+                out << YAML::Key << "Renderable" << YAML::Value << registry.GetComponent<RenderableComponent>(entity).Color;
+            if (registry.HasComponent<RenderableComponent>(entity))
+            {
+                const auto& m = registry.GetComponent<RenderableComponent>(entity);
+                out << YAML::Key << "MaterialTexture" << YAML::Value << m.TexturePath;
+                out << YAML::Key << "Locked" << YAML::Value << m.Locked;
+                out << YAML::Key << "Anchored" << YAML::Value << m.Anchored;
+            }
+            if (registry.HasComponent<TerrainComponent>(entity))
+            {
+                out << YAML::Key << "Terrain" << YAML::Value << YAML::BeginSeq;
+                for (float h : registry.GetComponent<TerrainComponent>(entity).Heights) out << h;
+                out << YAML::EndSeq;
+            }
+            if (registry.HasComponent<LightComponent>(entity))
+            {
+                const auto& l = registry.GetComponent<LightComponent>(entity);
+                out << YAML::Key << "Light" << YAML::Value << YAML::BeginMap
+                    << YAML::Key << "Color" << YAML::Value << l.Color
+                    << YAML::Key << "Intensity" << YAML::Value << l.Intensity << YAML::EndMap;
+            }
+            if (registry.HasComponent<AudioComponent>(entity))
+            {
+                const auto& a = registry.GetComponent<AudioComponent>(entity);
+                out << YAML::Key << "Audio" << YAML::Value << YAML::BeginMap
+                    << YAML::Key << "Path" << YAML::Value << a.Path
+                    << YAML::Key << "AutoPlay" << YAML::Value << a.AutoPlay << YAML::EndMap;
+            }
+            if (registry.HasComponent<LabelComponent>(entity))
+            {
+                const auto& l = registry.GetComponent<LabelComponent>(entity);
+                out << YAML::Key << "Label" << YAML::Value << YAML::BeginMap
+                    << YAML::Key << "Text" << YAML::Value << l.Text << YAML::Key << "X" << YAML::Value << l.X
+                    << YAML::Key << "Y" << YAML::Value << l.Y << YAML::Key << "Size" << YAML::Value << l.Size
+                    << YAML::Key << "Color" << YAML::Value << l.Color << YAML::EndMap;
+            }
+            if (registry.HasComponent<MeshComponent>(entity))
+                out << YAML::Key << "Mesh" << YAML::Value << registry.GetComponent<MeshComponent>(entity).AssetPath;
+            if (registry.HasComponent<ScriptComponent>(entity))
+                out << YAML::Key << "Script" << YAML::Value << registry.GetComponent<ScriptComponent>(entity).Source;
+
             // Only Parent is written, never Children - see IDComponent's
             // doc comment / Scene.h for why Children is reconstructed from
             // Parent references on load rather than treated as
@@ -92,6 +136,8 @@ namespace Engine::Scene
 
         std::ofstream file(path);
         file << out.c_str();
+        file.close();
+        if (!file) throw std::runtime_error("Cannot write scene: " + path);
     }
 
     bool SceneSerializer::DeserializeFromFile(const std::string& path) const
@@ -135,6 +181,41 @@ namespace Engine::Scene
 
                 const ECS::Entity entity = m_Scene.CreateEntityWithID(uuid, name);
 
+                if (entityNode["Renderable"])
+                    m_Scene.GetRegistry().AddComponent<RenderableComponent>(entity, ParseVec3(entityNode["Renderable"]));
+                auto& registry = m_Scene.GetRegistry();
+                if (registry.HasComponent<RenderableComponent>(entity))
+                {
+                    auto& m = registry.GetComponent<RenderableComponent>(entity);
+                    if (entityNode["MaterialTexture"]) m.TexturePath = entityNode["MaterialTexture"].as<std::string>();
+                    if (entityNode["Locked"]) m.Locked = entityNode["Locked"].as<bool>();
+                    if (entityNode["Anchored"]) m.Anchored = entityNode["Anchored"].as<bool>();
+                }
+                if (const auto t = entityNode["Terrain"]; t && t.IsSequence() && t.size() == TerrainComponent::Resolution * TerrainComponent::Resolution)
+                {
+                    auto& terrain = registry.AddComponent<TerrainComponent>(entity);
+                    for (size_t i = 0; i < terrain.Heights.size(); ++i) terrain.Heights[i] = t[i].as<float>();
+                }
+                if (const auto l = entityNode["Light"]; l)
+                {
+                    auto& light = registry.AddComponent<LightComponent>(entity);
+                    light.Color = ParseVec3(l["Color"]); light.Intensity = l["Intensity"].as<float>();
+                }
+                if (const auto a = entityNode["Audio"]; a)
+                {
+                    auto& audio = registry.AddComponent<AudioComponent>(entity);
+                    audio.Path = a["Path"].as<std::string>(); audio.AutoPlay = a["AutoPlay"].as<bool>();
+                }
+                if (const auto l = entityNode["Label"]; l)
+                {
+                    auto& label = registry.AddComponent<LabelComponent>(entity);
+                    label.Text = l["Text"].as<std::string>(); label.X = l["X"].as<float>();
+                    label.Y = l["Y"].as<float>(); label.Size = l["Size"].as<float>(); label.Color = ParseVec3(l["Color"]);
+                }
+                if (entityNode["Mesh"])
+                    m_Scene.GetRegistry().AddComponent<MeshComponent>(entity).AssetPath = entityNode["Mesh"].as<std::string>();
+                if (entityNode["Script"])
+                    m_Scene.GetRegistry().AddComponent<ScriptComponent>(entity).Source = entityNode["Script"].as<std::string>();
                 if (entityNode["TransformComponent"])
                 {
                     const auto transformNode = entityNode["TransformComponent"];

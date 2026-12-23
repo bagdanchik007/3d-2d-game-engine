@@ -15,7 +15,7 @@ namespace Engine::Editor
         // default padding would otherwise leave a visible border of the
         // window's background color around the rendered scene.
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-        ImGui::Begin("Viewport");
+        ImGui::Begin("Level Viewport");
         ImGui::PopStyleVar();
 
         m_Focused = ImGui::IsWindowFocused();
@@ -41,6 +41,14 @@ namespace Engine::Editor
             const auto textureID = static_cast<ImTextureID>( // NOLINT(performance-no-int-to-ptr)
                 reinterpret_cast<void*>(static_cast<uintptr_t>(m_Framebuffer->GetColorAttachmentRendererID())));
             ImGui::Image(textureID, ImVec2(m_Size.x, m_Size.y), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            const auto min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+            m_ImageMin = {min.x, min.y}; m_ImageMax = {max.x, max.y};
+            if (ImGui::BeginDragDropTarget())
+            {
+                if (const auto* payload = ImGui::AcceptDragDropPayload("LEVEL_ASSET"))
+                    m_DroppedAsset.assign(static_cast<const char*>(payload->Data), static_cast<size_t>(payload->DataSize) - 1);
+                ImGui::EndDragDropTarget();
+            }
         }
 
         ImGui::End();

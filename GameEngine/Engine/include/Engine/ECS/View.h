@@ -26,26 +26,21 @@ namespace Engine::ECS
         template <typename Func>
         void Each(Func func)
         {
+            static_assert(sizeof...(Components) > 0);
             IComponentPool* pools[] = {static_cast<IComponentPool*>(m_Registry.template GetPool<Components>())...};
 
+            auto* smallest = pools[0];
             for (IComponentPool* pool : pools)
             {
                 if (pool == nullptr)
                 {
                     return; // At least one required component has never been added to any entity - view is empty.
                 }
+                if (pool->Size() < smallest->Size())
+                    smallest = pool;
             }
 
-            std::size_t smallestSlot = 0;
-            for (std::size_t i = 1; i < sizeof...(Components); ++i)
-            {
-                if (pools[i]->Size() < pools[smallestSlot]->Size())
-                {
-                    smallestSlot = i;
-                }
-            }
-
-            for (Entity entity : pools[smallestSlot]->GetEntities())
+            for (Entity entity : smallest->GetEntities())
             {
                 // Re-checks the driving pool too (it is trivially true for
                 // that one) - a redundant O(1) sparse lookup, cheaper than

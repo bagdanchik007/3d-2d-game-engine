@@ -16,12 +16,13 @@ add_library(Engine STATIC
     src/Platform/GLFW/GlfwInput.cpp
     src/ECS/Registry.cpp
     src/Renderer/RenderCommand.cpp
-    src/Renderer/Renderer2D.cpp
+    src/Scene/Terrain.cpp
     src/Renderer/Mesh.cpp
     src/Renderer/PerspectiveCameraController.cpp
     src/Assets/AssetManager.cpp
     src/Physics/PhysicsWorld.cpp
     src/Scene/Scene.cpp
+    src/Scene/BehaviorScript.cpp
     src/Scene/SceneSerializer.cpp
     src/UI/ImGuiLayer.cpp
     src/Editor/SceneHierarchyPanel.cpp

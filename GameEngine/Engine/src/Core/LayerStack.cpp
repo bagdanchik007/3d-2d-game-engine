@@ -6,8 +6,8 @@ namespace Engine
 {
     Layer* LayerStack::PushLayer(std::unique_ptr<Layer> layer)
     {
-        Layer* observer = layer.get();
-        m_Layers.emplace(m_Layers.begin() + static_cast<std::ptrdiff_t>(m_LayerInsertIndex), std::move(layer));
+        auto inserted = m_Layers.emplace(m_Layers.begin() + static_cast<std::ptrdiff_t>(m_LayerInsertIndex), std::move(layer));
+        Layer* observer = inserted->get();
         ++m_LayerInsertIndex;
         observer->OnAttach();
         return observer;
@@ -15,8 +15,7 @@ namespace Engine
 
     Layer* LayerStack::PushOverlay(std::unique_ptr<Layer> overlay)
     {
-        Layer* observer = overlay.get();
-        m_Layers.emplace_back(std::move(overlay));
+        Layer* observer = m_Layers.emplace_back(std::move(overlay)).get();
         observer->OnAttach();
         return observer;
     }

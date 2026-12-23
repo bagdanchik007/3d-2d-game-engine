@@ -30,6 +30,8 @@ namespace Engine::ECS
 
         Registry(const Registry&) = delete;
         Registry& operator=(const Registry&) = delete;
+        Registry(Registry&&) noexcept = default;
+        Registry& operator=(Registry&&) noexcept = default;
 
         [[nodiscard]] Entity Create();
         void Destroy(Entity entity);

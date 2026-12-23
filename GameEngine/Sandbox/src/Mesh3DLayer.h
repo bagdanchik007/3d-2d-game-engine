@@ -16,7 +16,7 @@ namespace Sandbox
     namespace
     {
         constexpr const char* kLitVertexSource = R"(
-            #version 450 core
+            #version 330 core
             layout(location = 0) in vec3 a_Position;
             layout(location = 1) in vec3 a_Normal;
             layout(location = 2) in vec2 a_TexCoord;
@@ -50,7 +50,7 @@ namespace Sandbox
         )";
 
         constexpr const char* kLitFragmentSource = R"(
-            #version 450 core
+            #version 330 core
             in vec3 v_WorldPosition;
             in vec3 v_WorldNormal;
 

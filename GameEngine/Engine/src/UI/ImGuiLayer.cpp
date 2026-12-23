@@ -7,6 +7,8 @@
 #include <imgui.h>
 
 #include <GLFW/glfw3.h>
+#include <cstdlib>
+#include <filesystem>
 
 namespace Engine::UI
 {
@@ -17,12 +19,29 @@ namespace Engine::UI
 
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+#ifdef _WIN32
+        if (const char* windows = std::getenv("WINDIR"))
+        {
+            const auto fonts = std::filesystem::path(windows) / "Fonts";
+            std::error_code ec;
+            const auto uiFont = fonts / "segoeui.ttf";
+            if (std::filesystem::exists(uiFont, ec))
+            {
+                if (io.Fonts->AddFontFromFileTTF(uiFont.string().c_str(), 17.0f))
+                {
+                    const auto codeFont = fonts / "consola.ttf";
+                    if (std::filesystem::exists(codeFont, ec))
+                        io.Fonts->AddFontFromFileTTF(codeFont.string().c_str(), 16.0f);
+                }
+            }
+        }
+#endif
 
         ImGui::StyleColorsDark();
 
         auto* window = static_cast<GLFWwindow*>(Application::Get().GetWindow().GetNativeWindow());
         ImGui_ImplGlfw_InitForOpenGL(window, true);
-        ImGui_ImplOpenGL3_Init("#version 450");
+        ImGui_ImplOpenGL3_Init("#version 330 core");
     }
 
     void ImGuiLayer::OnDetach()

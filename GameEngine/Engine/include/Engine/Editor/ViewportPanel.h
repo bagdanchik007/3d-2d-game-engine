@@ -4,6 +4,7 @@
 #include "Engine/Renderer/Framebuffer.h"
 
 #include <memory>
+#include <string>
 
 namespace Engine::Editor
 {
@@ -21,7 +22,10 @@ namespace Engine::Editor
         void SetFramebuffer(std::shared_ptr<Framebuffer> framebuffer) noexcept { m_Framebuffer = std::move(framebuffer); }
 
         void OnImGuiRender();
+        std::string TakeDroppedAsset() { std::string result; result.swap(m_DroppedAsset); return result; }
 
+        [[nodiscard]] Math::Vec2 ImageMin() const { return m_ImageMin; }
+        [[nodiscard]] Math::Vec2 ImageMax() const { return m_ImageMax; }
         [[nodiscard]] bool IsFocused() const noexcept { return m_Focused; }
         [[nodiscard]] bool IsHovered() const noexcept { return m_Hovered; }
         [[nodiscard]] Math::Vec2 GetSize() const noexcept { return m_Size; }
@@ -37,6 +41,8 @@ namespace Engine::Editor
     private:
         std::shared_ptr<Framebuffer> m_Framebuffer;
         Math::Vec2 m_Size{0.0f, 0.0f};
+        Math::Vec2 m_ImageMin{}, m_ImageMax{};
+        std::string m_DroppedAsset;
         bool m_Focused = false;
         bool m_Hovered = false;
         bool m_SizeChangedThisFrame = false;
