@@ -8,6 +8,12 @@
 - Zum Wiederherstellen Strg+O drücken, **Open previous save** aktivieren und das Projekt öffnen. Nach Prüfung mit Strg+S einen neuen Stand anlegen. Das funktioniert auch bei defekter aktueller Szene, solange das Manifest lesbar ist.
 - Assets und Editor-Einstellungen werden gemeinsam genutzt. Alte und unvollständige Speicherordner werden nicht automatisch gelöscht. Für ein vollständiges Backup den gesamten Projektordner kopieren. Eine exklusive Dateisperre schützt den Speichervorgang. Bei einem Konflikt bleibt die Szene im Editor erhalten. Vor dem erneuten Öffnen eigene Änderungen sichern. Die Datei .save.lock darf bestehen bleiben. Skripte dürfen bis zu 8191 Bytes enthalten.
 
+## Projektkopien
+
+**File → Save Project As** oder Strg+Umschalt+S speichert die aktuelle Szene in einem neuen Ordner außerhalb des Projekts. Danach arbeitest du direkt in der Kopie. Sie enthält angewendete Skripte, Assets, Plugins und EditorTabs.json. Nicht angewendete Skriptentwürfe und frühere Speicherstände gehören nicht zur Kopie. Verknüpfungen in den Asset-Ordnern werden abgelehnt. Bei einem Konflikt mit einer anderen Sitzung so die eigene Arbeit sichern.
+
+Strg+O zeigt unter **Recent projects** bis zu acht Pfade. Der lokale Verlauf liegt in .engine-lab/recent.txt unter LOCALAPPDATA auf Windows beziehungsweise HOME auf Linux.
+
 ## Kurzer Funktionstest
 
 1. Examples/Cube in einen eigenen Ordner unter Projects kopieren und diese Kopie öffnen.

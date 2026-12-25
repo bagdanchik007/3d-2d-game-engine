@@ -171,3 +171,40 @@ TEST_CASE_METHOD(ProjectFixture, "Only one concurrent editor can publish the sam
     Store.Open(Root / "Cube", Scene);
     Store.Save(Scene);
 }
+
+TEST_CASE_METHOD(ProjectFixture, "Save As preserves edits without changing the original", "[project]")
+{
+    const auto source = Root / "Cube";
+    const auto destination = Root / "New World";
+    Store.Create(source, Scene);
+    fs::create_directory(source / "Assets/Audio");
+    std::ofstream(source / "Assets/Audio/clip.wav") << "data";
+    std::ofstream(source / "EditorTabs.json") << "[]";
+    const auto entity = Scene.CreateEntity("Unsaved Actor");
+    const auto id = Scene.GetRegistry().GetComponent<Engine::Scene::IDComponent>(entity).ID;
+    Scene.GetRegistry().AddComponent<Engine::Scene::ScriptComponent>(entity).Source = "move 0 1 0";
+    Store.SaveAs(destination, Scene);
+    REQUIRE(Store.Root() == destination);
+    REQUIRE(fs::file_size(destination / "Assets/Audio/clip.wav") == 4);
+    REQUIRE(fs::exists(destination / "EditorTabs.json"));
+    Store.Open(destination, Scene);
+    REQUIRE(Scene.GetRegistry().GetComponent<Engine::Scene::ScriptComponent>(Scene.FindEntityByID(id)).Source == "move 0 1 0");
+    REQUIRE_THROWS(Store.Open(destination, Scene, true));
+    Store.Open(source, Scene);
+    REQUIRE(Scene.FindEntityByID(id).IsNull());
+}
+
+TEST_CASE_METHOD(ProjectFixture, "Save As rejects nested and existing destinations and cleans staging", "[project]")
+{
+    const auto source = Root / "Cube";
+    Store.Create(source, Scene);
+    REQUIRE_THROWS(Store.SaveAs(source / "Assets/New", Scene));
+    REQUIRE_THROWS(Store.SaveAs(Root, Scene));
+    const auto entity = Scene.CreateEntity("Cannot save");
+    Scene.GetRegistry().AddComponent<Engine::Scene::ScriptComponent>(entity).Source.assign(8192, 'x');
+    REQUIRE_THROWS(Store.SaveAs(Root / "Copy", Scene));
+    REQUIRE(Store.Root() == source);
+    REQUIRE_FALSE(fs::exists(Root / "Copy"));
+    for (const auto& entry : fs::directory_iterator(Root))
+        REQUIRE(entry.path() == source);
+}

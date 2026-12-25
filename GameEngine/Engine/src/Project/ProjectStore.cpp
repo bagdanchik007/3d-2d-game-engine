@@ -113,6 +113,26 @@ namespace Engine
             return root;
         }
 
+        void CopyProjectFiles(const Path& source, const Path& destination)
+        {
+            if (fs::is_symlink(source))
+                throw std::runtime_error("Save As does not follow linked assets");
+#ifdef _WIN32
+            const auto attributes = GetFileAttributesW(source.c_str());
+            if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+                throw std::runtime_error("Cannot copy linked or inaccessible project files");
+#endif
+            if (fs::is_regular_file(source))
+            {
+                fs::copy_file(source, destination);
+                return;
+            }
+            if (!fs::is_directory(source)) throw std::runtime_error("Unsupported project file");
+            fs::create_directory(destination);
+            for (const auto& entry : fs::directory_iterator(source))
+                CopyProjectFiles(entry.path(), destination / entry.path().filename());
+        }
+
         void WriteFile(const Path& path, const std::string& text)
         {
             std::ofstream file(path, std::ios::binary);
@@ -171,19 +191,47 @@ namespace Engine
 
     void ProjectStore::Create(const Path& path, Scene::Scene& scene)
     {
-        ProjectStore next;
-        auto target = Folder(path);
-        if (fs::exists(target))
-            throw std::runtime_error("Choose a new folder that does not exist");
         Scene::Scene fresh;
         const auto cube = fresh.CreateEntity("Cube");
         fresh.GetRegistry().AddComponent<Scene::RenderableComponent>(cube, Math::Vec3(0.3f, 0.7f, 0.65f));
+        CreateFrom(path, fresh, {});
+        scene = std::move(fresh);
+    }
+
+    void ProjectStore::SaveAs(const Path& path, Scene::Scene& scene)
+    {
+        if (m_Root.empty()) throw std::runtime_error("Open a project before using Save As");
+        CreateFrom(path, scene, m_Root);
+    }
+
+    void ProjectStore::CreateFrom(const Path& path, Scene::Scene& scene, const Path& source)
+    {
+        ProjectStore next;
+        auto target = Folder(path);
+        if (fs::exists(target)) throw std::runtime_error("Choose a new folder that does not exist");
+        if (!source.empty())
+        {
+            auto parent = target.parent_path();
+            while (!parent.empty())
+            {
+                if (fs::exists(parent) && fs::equivalent(parent, source))
+                    throw std::runtime_error("Choose a destination outside the open project");
+                if (parent == parent.parent_path()) break;
+                parent = parent.parent_path();
+            }
+        }
         fs::create_directories(target.parent_path());
         next.m_Root = target.parent_path() / (".creating-" + std::to_string(UUID().Value()));
         if (!fs::create_directory(next.m_Root)) throw std::runtime_error("Cannot stage new project");
         try
         {
-            next.Save(fresh);
+            if (!source.empty())
+            {
+                for (const auto* name : {"Assets", "Plugins", "EditorTabs.json"})
+                    if (fs::exists(source / name) || fs::is_symlink(source / name))
+                        CopyProjectFiles(source / name, next.m_Root / name);
+            }
+            next.Save(scene);
             Publish(next.m_Root, target, false);
         }
         catch (...)
@@ -193,7 +241,6 @@ namespace Engine
             throw;
         }
         next.m_Root = std::move(target);
-        scene = std::move(fresh);
         *this = std::move(next);
     }
 
@@ -203,7 +250,7 @@ namespace Engine
         const SaveLock lock(m_Root);
         const auto manifest = m_Root / Manifest;
         if (m_Head.empty() ? fs::exists(manifest) : ReadIndex(m_Root).Head != m_Head)
-            throw std::runtime_error("Project changed on disk. Reopen before saving.");
+            throw std::runtime_error("Project changed on disk. Use Save As to keep your edits or reopen the project.");
 
         // Build a separate revision. Only the final rename publishes it.
         auto revision = std::to_string(UUID().Value());

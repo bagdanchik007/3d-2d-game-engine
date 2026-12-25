@@ -2,6 +2,8 @@
 
 ## 0.3.0 – in Entwicklung
 
+- Save Project As erstellt unabhängige Projektkopien aus dem aktuellen Bearbeitungsstand. Zuletzt geöffnete Projekte sind lokal erreichbar.
+
 - Gleichzeitige Speicherzugriffe sind gesperrt. Der Editor meldet Speicherfehler im Dialog und akzeptiert Skripte bis 8191 Bytes. Projektordner werden erst nach erfolgreicher Erstellung veröffentlicht.
 
 - ProjectStore trennt Dateizugriffe vom Editor. Ordner und Manifest lassen sich direkt öffnen.
