@@ -14,6 +14,12 @@
 
 Strg+O zeigt unter **Recent projects** bis zu acht Pfade. Der lokale Verlauf liegt in .engine-lab/recent.txt unter LOCALAPPDATA auf Windows beziehungsweise HOME auf Linux.
 
+## Transformationen rückgängig machen
+
+Im 3D-Editor nimmt Strg+Z eine Transformation zurück. Strg+Y und Strg+Umschalt+Z wiederholen sie. Das Menü Edit bietet dieselben Aktionen. Position, Drehung und Skalierung aus Details, Snap und dem Viewport teilen sich 128 Schritte. Ein Ziehen zählt als ein Schritt. Vor dem Rückgängigmachen gesperrte Objekte wieder entsperren.
+
+Projektwechsel und Szenenwechsel leeren den Verlauf. Er enthält keine Änderungen an Skripten, Materialien, Terrain oder der Objekthierarchie. Während der Simulation und bei Texteingabe bleiben die globalen Tastenkürzel aus.
+
 ## Kurzer Funktionstest
 
 1. Examples/Cube in einen eigenen Ordner unter Projects kopieren und diese Kopie öffnen.

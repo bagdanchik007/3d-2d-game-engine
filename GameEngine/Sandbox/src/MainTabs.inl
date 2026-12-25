@@ -37,8 +37,10 @@
                 if (ImGui::Button("Snap") && r.IsValid(e) &&
                     (!r.HasComponent<DemoAppearance>(e) || !r.GetComponent<DemoAppearance>(e).Locked))
                 {
+                    const auto before = r.GetComponent<Engine::Scene::TransformComponent>(e);
                     auto& p = r.GetComponent<Engine::Scene::TransformComponent>(e).Position;
                     p = {std::round(p.x), std::round(p.y), std::round(p.z)};
+                    TrackTransform(e, before);
                 }
                 ImGui::SameLine(); if (ImGui::Button("Group")) GroupSelected();
             }

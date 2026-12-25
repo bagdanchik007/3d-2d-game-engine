@@ -7,7 +7,7 @@ Die Versionsziele dienen der Planung. Tags markieren integrierte Stände. Das [C
 | 0.1.0 | Implementiert | Archiv der 2D-/3D-Engine über den gleichnamigen v-Tag wiederherstellen |
 | 0.2.0 | Implementiert | 3D-Editor, Windows- und Linux-CI, Windows-Starttest |
 | 0.3.0 | Getestet | Projektverwaltung mit Schema-Migration, Projektkopien und Wiederherstellung |
-| 0.4.0 | Geplant | Auswahl, Transformationswerkzeuge und Undo/Redo im Editor prüfen |
+| 0.4.0 | In Entwicklung | Auswahl, Transformationswerkzeuge und Undo/Redo im Editor prüfen |
 | 0.5.0 | Geplant | PBR und reproduzierbarer Asset-Import |
 | 0.6.0 | Geplant | Charaktersteuerung und Skelettanimation an einer Testfigur |
 | 0.7.0 | Geplant | Native C++-Skripte mit getesteten Lebenszyklen |

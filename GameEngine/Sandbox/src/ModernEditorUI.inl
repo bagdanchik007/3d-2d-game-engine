@@ -1,5 +1,25 @@
         void SelectTool(int tool) { m_Tool = tool; m_Drawer = true; }
 
+        void TrackTransform(Engine::ECS::Entity entity, const Engine::Scene::TransformComponent& before)
+        {
+            if (m_Mode != Mode::Volume || m_ScriptPlaying || m_Playtest) return;
+            auto& registry = m_Scene.GetRegistry();
+            m_History.Record(registry.GetComponent<Engine::Scene::IDComponent>(entity).ID,
+                before, registry.GetComponent<Engine::Scene::TransformComponent>(entity),
+                ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsAnyItemActive());
+        }
+
+        void ApplyHistory(bool redo)
+        {
+            const auto entity = m_History.Apply(m_Scene, redo);
+            if (entity.IsNull()) m_Workspace.SetStatus("No editable transform. Check object lock.");
+            else
+            {
+                m_SceneHierarchyPanel.SetSelectedEntity(entity);
+                m_Workspace.SetStatus(redo ? "Transform reapplied" : "Transform undone");
+            }
+        }
+
         void DrawMenus()
         {
             if (!ImGui::BeginMenuBar()) return;
@@ -11,6 +31,21 @@
                 if (ImGui::MenuItem("Save Project As...", "Ctrl+Shift+S", false, m_Workspace.IsOpen())) m_Workspace.RequestAction(4);
                 if (ImGui::MenuItem("Close Project", nullptr, false, m_Workspace.IsOpen())) m_Workspace.RequestAction(3);
                 ImGui::EndMenu();
+            }
+            const bool editing = m_Mode == Mode::Volume && !m_ScriptPlaying && !m_Playtest;
+            if (ImGui::BeginMenu("Edit", editing))
+            {
+                if (ImGui::MenuItem("Undo transform", "Ctrl+Z", false, m_History.CanUndo())) ApplyHistory(false);
+                if (ImGui::MenuItem("Redo transform", "Ctrl+Y", false, m_History.CanRedo())) ApplyHistory(true);
+                ImGui::EndMenu();
+            }
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsAnyItemActive()) m_History.EndGesture();
+            if (editing && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().WantTextInput &&
+                !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+                !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup))
+            {
+                if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) ApplyHistory(ImGui::GetIO().KeyShift);
+                else if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) ApplyHistory(true);
             }
             if (ImGui::BeginMenu("View"))
             {
@@ -74,6 +109,7 @@
             if (!registry.IsValid(entity)) return;
             if (registry.HasComponent<DemoAppearance>(entity) && registry.GetComponent<DemoAppearance>(entity).Locked) return;
             auto& t = registry.GetComponent<Engine::Scene::TransformComponent>(entity);
+            const auto before = t;
             const auto delta = ImGui::GetIO().MouseDelta;
             const float amount = (delta.x - delta.y) * 0.01f;
             Engine::Math::Vec3 axis{0, 0, 0};
@@ -88,6 +124,7 @@
                 float& scale = m_Axis == 0 ? t.Scale.x : m_Axis == 1 ? t.Scale.y : t.Scale.z;
                 scale = std::clamp(scale + amount, 0.01f, 1000.0f);
             }
+            TrackTransform(entity, before);
         }
 
         std::shared_ptr<Engine::Mesh> MeshForPath(const std::string& relative)
@@ -151,6 +188,7 @@
             else ImGui::TextDisabled("Project editing paused");
             if (m_Workspace.TakeSceneChanged())
             {
+                m_History.Clear();
                 m_Runtime.clear(); m_ScriptPlaying = false; m_Bodies.clear();
                 m_World = std::make_unique<Engine::Physics::PhysicsWorld>();
                 m_Mode = Mode::Volume; m_Playing = false;

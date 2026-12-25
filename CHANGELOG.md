@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 – in Entwicklung
+
+- Edit bietet Undo und Redo für Position, Rotation und Skalierung. Ein Ziehen zählt als ein Schritt.
+
 ## 0.3.0 – Projektverwaltung
 
 - Der Starttest prüft OpenGL und die Editoroberfläche. Unter Linux läuft er direkt aus dem entpackten CI-Paket.
