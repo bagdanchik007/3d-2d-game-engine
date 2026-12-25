@@ -46,6 +46,8 @@ namespace Engine
         Mesh(const std::vector<MeshVertex>& vertices, const std::vector<uint32_t>& indices);
 
         [[nodiscard]] const std::shared_ptr<VertexArray>& GetVertexArray() const noexcept { return m_VertexArray; }
+        const std::vector<Math::Vec3>& Positions() const { return m_Positions; }
+        const std::vector<uint32_t>& Indices() const { return m_Indices; }
         [[nodiscard]] uint32_t GetIndexCount() const noexcept { return m_IndexCount; }
 
         [[nodiscard]] static std::shared_ptr<Mesh> CreateCube(float size = 1.0f);
@@ -69,6 +71,8 @@ namespace Engine
     private:
         std::shared_ptr<VertexArray> m_VertexArray;
         uint32_t m_IndexCount;
+        std::vector<Math::Vec3> m_Positions;
+        std::vector<uint32_t> m_Indices;
     };
 
 } // namespace Engine

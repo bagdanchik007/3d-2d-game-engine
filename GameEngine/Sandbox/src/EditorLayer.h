@@ -11,6 +11,7 @@
 #include "Engine/Editor/ConsolePanel.h"
 #include "Engine/Editor/InspectorPanel.h"
 #include "Engine/Editor/TransformHistory.h"
+#include "Engine/Editor/Picking.h"
 #include "Engine/Editor/ProfilerPanel.h"
 #include "Engine/Editor/SceneHierarchyPanel.h"
 #include "Engine/Editor/ViewportPanel.h"

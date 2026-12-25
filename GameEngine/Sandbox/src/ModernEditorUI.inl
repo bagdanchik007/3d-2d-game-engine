@@ -100,6 +100,38 @@
             }
         }
 
+        void PickObject()
+        {
+            if (m_ViewportTool != 0 || !m_ViewportPanel.IsHovered() ||
+                !ImGui::IsMouseClicked(ImGuiMouseButton_Left)) return;
+            const auto a = m_ViewportPanel.ImageMin(), b = m_ViewportPanel.ImageMax();
+            const auto mouse = ImGui::GetMousePos();
+            if (mouse.x < a.x || mouse.x >= b.x || mouse.y < a.y || mouse.y >= b.y) return;
+            const auto ray = Engine::Editor::PickSegment::FromViewport(
+                m_CameraController.GetCamera().GetViewProjectionMatrix().Inverse(),
+                (mouse.x - a.x) / (b.x - a.x), (mouse.y - a.y) / (b.y - a.y));
+            auto& registry = m_Scene.GetRegistry();
+            auto selected = Engine::ECS::NullEntity;
+            float nearest = 2.0f;
+            Engine::ECS::View<DemoAppearance> objects(registry);
+            objects.Each([&](Engine::ECS::Entity e, DemoAppearance&)
+            {
+                auto mesh = m_CubeMesh;
+                if (registry.HasComponent<Engine::Scene::TerrainComponent>(e))
+                {
+                    const auto id = registry.GetComponent<Engine::Scene::IDComponent>(e).ID.Value();
+                    const auto it = m_TerrainCache.find(id);
+                    if (it == m_TerrainCache.end()) return;
+                    mesh = it->second.Mesh;
+                }
+                else if (registry.HasComponent<Engine::Scene::MeshComponent>(e))
+                    mesh = MeshForPath(registry.GetComponent<Engine::Scene::MeshComponent>(e).AssetPath);
+                if (mesh && ray.Hit(m_Scene.GetWorldTransform(e), mesh->Positions(), mesh->Indices(), nearest))
+                    selected = e;
+            });
+            m_SceneHierarchyPanel.SetSelectedEntity(selected);
+        }
+
         void ApplyViewportDrag()
         {
             if (!m_ViewportTool || m_ScriptPlaying || !m_ViewportPanel.IsHovered() ||
@@ -277,6 +309,7 @@
             {
                 const auto dropped = m_ViewportPanel.TakeDroppedAsset();
                 if (!dropped.empty()) AssignAsset(dropped);
+                PickObject();
                 ApplyViewportDrag();
             }
             if (m_Playtest)

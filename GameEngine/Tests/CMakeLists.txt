@@ -2,6 +2,7 @@ add_executable(EngineTests
     src/TestMain.cpp
     src/ProjectStoreTests.cpp
     src/TransformHistoryTests.cpp
+    src/PickingTests.cpp
     src/CoreTests.cpp
     src/TimestepTests.cpp
     src/EventTests.cpp

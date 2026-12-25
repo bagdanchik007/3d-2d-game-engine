@@ -2,6 +2,8 @@
 
 ## 0.4.0 – in Entwicklung
 
+- Auswahl im Viewport über die Dreiecke von Würfeln, Terrain und importierten Modellen.
+
 - Edit bietet Undo und Redo für Position, Rotation und Skalierung. Ein Ziehen zählt als ein Schritt.
 
 ## 0.3.0 – Projektverwaltung
