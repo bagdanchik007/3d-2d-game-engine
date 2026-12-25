@@ -12,6 +12,10 @@ ctest --test-dir build/portfolio --output-on-failure --no-tests=error
 
 Der Editor liegt in build/portfolio/bin neben assets. Unter Linux mit einer grafischen Sitzung und OpenGL 3.3 über `./build/portfolio/bin/Sandbox` starten. Ein bestandener Headless-Test bestätigt keine GPU-Kompatibilität.
 
+## Grafischer Starttest
+
+Mit `Sandbox.exe --smoke-test` oder `./Sandbox --smoke-test` startet der echte Editor. Nach fünf Frames prüft ein Overlay die ImGui-Geometrie und den OpenGL-Fehlerstatus und schließt die Anwendung. Auf Ubuntu testet die CI das entpackte ZIP mit Xvfb und Mesa. Das prüft den Programmstart, die Bildqualität muss visuell beurteilt werden.
+
 ## Versionsverwaltung
 
 Nach `git fetch origin --tags` bereitet `python tools/version.py minor` die nächste Minor-Version vor. Auch major und patch stehen zur Wahl. Das Skript setzt nachgeordnete Felder zurück und lehnt bereits erreichte Versionen ab. Die Prüfung `python tools/version.py --tag v0.2.0` vergleicht den vorgesehenen Tag mit VERSION.

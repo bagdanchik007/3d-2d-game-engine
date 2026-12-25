@@ -1,8 +1,8 @@
 # 3D Game Engine
 
-Ein 3D-Editor in C++20 mit eigener Szenenverwaltung, Entity-Component-System, OpenGL-Renderer und Dear ImGui. Der Entwicklungszweig bereitet **0.3.0** vor. Der [ursprüngliche 2D-/3D-Stand](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.1.0) bleibt abrufbar.
+Ein 3D-Editor in C++20 mit eigener Szenenverwaltung, Entity-Component-System, OpenGL-Renderer und Dear ImGui. Version **0.3.0** ergänzt Projektkopien und die Wiederherstellung von Speicherständen. Der [ursprüngliche 2D-/3D-Stand](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.1.0) bleibt abrufbar.
 
-[Version 0.2.0 herunterladen](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.2.0) · [Speicherstände und Migration](docs/EDITOR.md)
+[Version 0.3.0 herunterladen](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.3.0) · [Speicherstände und Migration](docs/EDITOR.md)
 
 ## In fünf Minuten zur ersten Szene
 
@@ -18,7 +18,7 @@ Ein 3D-Editor in C++20 mit eigener Szenenverwaltung, Entity-Component-System, Op
 | Getestet | Catch2 prüft unter anderem ECS, Mathematik, Physik, Szenenspeicherung, Terrain und Verhaltensbefehle. |
 | Implementiert | [Editor](docs/EDITOR.md), [3D-Rendering](docs/RENDERING.md), Projektordner, lokale Assets, Playtest |
 | Experimentell | [Lineare Graphen und Verse-Teilmenge](docs/VISUAL_SCRIPTING.md), Windows-Softwaredemo |
-| In Entwicklung | Version 0.3.0 mit versionierten Speicherständen und Wiederherstellung |
+| Getestet | Versionierte Speicherstände, Projektkopien und Wiederherstellung |
 | Geplant | [Native C++-Skripte](docs/CPP_SCRIPTING.md), [Spiel-Export](docs/GAME_EXPORT.md) |
 
 [Architektur](docs/ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Mitwirken](CONTRIBUTING.md) · [CI-Läufe](https://github.com/bagdanchik007/3d-2d-game-engine/actions/workflows/engine.yml)

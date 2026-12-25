@@ -10,6 +10,9 @@
 #include "SceneHierarchyLayer.h"
 
 #include <exception>
+#include <stdexcept>
+#include <glad/gl.h>
+#include <imgui.h>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -20,6 +23,24 @@ int RunSoftwareShowcase();
 
 namespace Sandbox
 {
+    class StartupProbe final : public Engine::Layer
+    {
+    public:
+        explicit StartupProbe(Engine::Application& app) : m_App(app) {}
+        void OnUpdate(Engine::Timestep) override
+        {
+            if (++m_Frames < 6) return;
+            const auto* data = ImGui::GetDrawData();
+            if (!data || !data->Valid || data->TotalVtxCount == 0 || glGetError() != GL_NO_ERROR)
+                throw std::runtime_error("Editor produced no UI geometry or reported an OpenGL error");
+            std::cout << "Editor smoke test passed: " << data->TotalVtxCount << " UI vertices\n";
+            m_App.Close();
+        }
+    private:
+        Engine::Application& m_App;
+        int m_Frames = 0;
+    };
+
     class SandboxApp final : public Engine::Application
     {
     public:
@@ -41,6 +62,7 @@ namespace Sandbox
             // sees them.
             Engine::Layer* imguiLayer = PushOverlay(std::make_unique<Engine::UI::ImGuiLayer>());
             SetImGuiLayer(imguiLayer);
+            if (choice == "--smoke-test") PushOverlay(std::make_unique<StartupProbe>(*this));
         }
     };
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.0 – in Entwicklung
+## 0.3.0 – Projektverwaltung
+
+- Der Starttest prüft OpenGL und die Editoroberfläche. Unter Linux läuft er direkt aus dem entpackten CI-Paket.
 
 - Save Project As erstellt unabhängige Projektkopien aus dem aktuellen Bearbeitungsstand. Zuletzt geöffnete Projekte sind lokal erreichbar.
 
