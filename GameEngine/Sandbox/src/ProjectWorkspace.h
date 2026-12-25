@@ -1,11 +1,13 @@
 #pragma once
 
 #include "Engine/Scene/BehaviorScript.h"
-#include "Engine/Scene/SceneSerializer.h"
+#include "Engine/Project/ProjectStore.h"
 #include "Engine/ECS/View.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <vector>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -31,26 +33,44 @@ namespace Sandbox
             }
             const auto suggested = (p / "Projects" / "MyProject").string();
             Copy(m_Path, suggested);
+#ifdef _WIN32
+            const auto* home = std::getenv("LOCALAPPDATA");
+#else
+            const auto* home = std::getenv("HOME");
+#endif
+            if (home && *home)
+            {
+                m_History = std::filesystem::path(home) / ".engine-lab" / "recent.txt";
+                std::ifstream file(m_History);
+                std::string item;
+                while (m_Recent.size() < 8 && std::getline(file, item))
+                    if (!item.empty() && item.size() < m_Path.size()) m_Recent.push_back(item);
+            }
         }
 
-        const std::filesystem::path& Root() const { return m_Root; }
+        const std::filesystem::path& Root() const { return m_Store.Root(); }
         void RequestAction(int action) { m_Request = action; }
-        bool IsOpen() const { return !m_Root.empty(); }
-        std::filesystem::path Assets() const { return m_Root / "Assets"; }
-        std::string Name() const { return IsOpen() ? m_Root.filename().string() : "Demo workspace"; }
+        bool IsOpen() const { return !m_Store.Root().empty(); }
+        std::filesystem::path Assets() const { return m_Store.Root() / "Assets"; }
+        std::string Name() const { return IsOpen() ? m_Store.Root().filename().string() : "Demo workspace"; }
         const std::string& Status() const { return m_Status; }
         bool TakeSceneChanged() { const bool changed = m_Changed; m_Changed = false; return changed; }
 
         void DrawToolbar(Engine::Scene::Scene& scene)
         {
             if (m_Request == 0 || m_Request == 1) { m_Dialog = m_Request; ImGui::OpenPopup("Project"); }
+            if (m_Request == 4 && IsOpen()) BeginSaveAs();
             if (m_Request == 2 && IsOpen()) Save(scene);
             if (m_Request == 3 && IsOpen()) ImGui::OpenPopup("Close project?");
             m_Request = -1;
             const bool ctrl = ImGui::GetIO().KeyCtrl;
             if (ctrl && ImGui::IsKeyPressed(ImGuiKey_N, false)) { m_Dialog = 0; ImGui::OpenPopup("Project"); }
             if (ctrl && ImGui::IsKeyPressed(ImGuiKey_O, false)) { m_Dialog = 1; ImGui::OpenPopup("Project"); }
-            if (ctrl && IsOpen() && ImGui::IsKeyPressed(ImGuiKey_S, false)) Save(scene);
+            if (ctrl && IsOpen() && ImGui::IsKeyPressed(ImGuiKey_S, false))
+            {
+                if (ImGui::GetIO().KeyShift) BeginSaveAs();
+                else Save(scene);
+            }
             if (ImGui::Button("New Project")) { m_Dialog = 0; ImGui::OpenPopup("Project"); }
             ImGui::SameLine();
             if (ImGui::Button("Open Project")) { m_Dialog = 1; ImGui::OpenPopup("Project"); }
@@ -60,32 +80,51 @@ namespace Sandbox
             ImGui::SameLine();
             if (ImGui::Button("Close Project")) ImGui::OpenPopup("Close project?");
             ImGui::EndDisabled();
+            if (ImGui::BeginPopupModal("Save failed", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::PushTextWrapPos(420.0f);
+                ImGui::TextUnformatted(m_SaveError.c_str());
+                ImGui::PopTextWrapPos();
+                if (ImGui::Button("OK")) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
             if (ImGui::BeginPopupModal("Close project?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextUnformatted("Close the project and return to the demo? Unsaved edits will be lost.");
                 if (ImGui::Button("Close"))
                 {
-                    m_Root.clear(); m_Changed = true; m_Drafts.clear();
+                    m_Store = {}; m_Changed = true; m_Drafts.clear();
                     m_Status = "Project closed"; ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+                if (ImGui::Button("Cancel")) { m_Previous = false; ImGui::CloseCurrentPopup(); }
                 ImGui::EndPopup();
             }
             if (ImGui::BeginPopupModal("Project", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
-                ImGui::TextUnformatted(m_Dialog == 0 ? "Create a project folder" : "Open an existing project folder");
-                ImGui::TextUnformatted("Folder path");
+                ImGui::TextUnformatted(m_Dialog == 4 ? "Save a separate project copy" : m_Dialog == 0 ? "Create a project folder" : "Open an existing project folder");
+                ImGui::TextUnformatted(m_Dialog != 1 ? "New folder path" : "Folder or Project.engineproj");
                 ImGui::SetNextItemWidth(480);
                 ImGui::InputText("##folder", m_Path.data(), m_Path.size());
-                ImGui::TextDisabled("Replacing the current scene discards unsaved edits.");
-                if (ImGui::Button(m_Dialog == 0 ? "Create" : "Open"))
+                if (m_Dialog == 1)
                 {
-                    if (m_Dialog == 0 ? Create(m_Path.data(), scene) : Open(m_Path.data(), scene))
+                    if (!m_Recent.empty() && ImGui::BeginCombo("Recent projects", "Select a folder"))
+                    {
+                        for (const auto& recent : m_Recent)
+                            if (ImGui::Selectable(recent.c_str())) Copy(m_Path, recent);
+                        ImGui::EndCombo();
+                    }
+                    ImGui::Checkbox("Open previous save", &m_Previous);
+                }
+                ImGui::TextDisabled(m_Dialog == 4 ? "Copies this scene, applied scripts, assets and presets."
+                                                  : "Replacing the current scene discards unsaved edits.");
+                if (ImGui::Button(m_Dialog == 4 ? "Save As" : m_Dialog == 0 ? "Create" : "Open"))
+                {
+                    if (ChangeProject(scene))
                         ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+                if (ImGui::Button("Cancel")) { m_Previous = false; ImGui::CloseCurrentPopup(); }
                 if (!m_Status.empty()) ImGui::TextWrapped("%s", m_Status.c_str());
                 ImGui::EndPopup();
             }
@@ -150,82 +189,47 @@ namespace Sandbox
             dest[count] = '\0';
         }
 
-        static std::filesystem::path ScriptPath(const std::filesystem::path& root, uint64_t id)
-        { return root / "Scripts" / (std::to_string(id) + ".engine"); }
-
-        bool Write(const std::filesystem::path& root, Engine::Scene::Scene& scene)
+        void BeginSaveAs()
         {
-            try
-            {
-                std::filesystem::create_directories(root / "Scenes");
-                std::filesystem::create_directories(root / "Scripts");
-                std::filesystem::create_directories(root / "Assets");
-                std::ofstream manifest(root / "Project.engineproj");
-                manifest << "EngineProject 1\n";
-                manifest.close();
-                if (!manifest) throw std::runtime_error("Cannot write project manifest");
-                Engine::Scene::SceneSerializer(scene).SerializeToFile((root / "Scenes" / "Main.scene.yaml").string());
-                auto& registry = scene.GetRegistry();
-                Engine::ECS::View<Engine::Scene::IDComponent, Engine::Scene::ScriptComponent> scripts(registry);
-                scripts.Each([&](Engine::ECS::Entity, Engine::Scene::IDComponent& id, Engine::Scene::ScriptComponent& script)
-                {
-                    std::ofstream file(ScriptPath(root, id.ID.Value()));
-                    file << script.Source;
-                    file.close();
-                    if (!file) throw std::runtime_error("Cannot write script file");
-                });
-                return true;
-            }
-            catch (const std::exception& e) { m_Status = e.what(); return false; }
+            m_Dialog = 4;
+            Copy(m_Path, Root().string() + "-Copy");
+            ImGui::OpenPopup("Project");
         }
 
-        bool Create(const std::string& path, Engine::Scene::Scene& scene)
+        void Remember()
         {
-            try
-            {
-                if (path.empty()) throw std::runtime_error("Enter a folder path");
-                const auto root = std::filesystem::absolute(path).lexically_normal();
-                if (root.filename().empty() || std::filesystem::exists(root))
-                    throw std::runtime_error("Choose a new folder that does not exist");
-                std::filesystem::create_directories(root.parent_path());
-                if (!std::filesystem::create_directory(root)) throw std::runtime_error("Cannot create project folder");
-                Engine::Scene::Scene fresh;
-                const auto cube = fresh.CreateEntity("Cube");
-                fresh.GetRegistry().AddComponent<Engine::Scene::RenderableComponent>(cube, Engine::Math::Vec3(0.3f, 0.7f, 0.65f));
-                if (!Write(root, fresh)) return false;
-                scene = std::move(fresh);
-                m_Root = root; m_Changed = true; m_Drafts.clear(); m_Status = "Project created";
-                return true;
-            }
-            catch (const std::exception& e) { m_Status = e.what(); return false; }
+            if (m_History.empty()) return;
+            const auto path = Root().string();
+            std::erase(m_Recent, path);
+            m_Recent.insert(m_Recent.begin(), path);
+            if (m_Recent.size() > 8) m_Recent.pop_back();
+            std::error_code ec;
+            std::filesystem::create_directories(m_History.parent_path(), ec);
+            if (ec) return;
+            std::ofstream file(m_History);
+            for (const auto& item : m_Recent) file << item << '\n';
         }
 
-        bool Open(const std::string& path, Engine::Scene::Scene& scene)
+        bool ChangeProject(Engine::Scene::Scene& scene)
         {
             try
             {
-                const auto root = std::filesystem::absolute(path).lexically_normal();
-                std::ifstream manifest(root / "Project.engineproj");
-                std::string version; std::getline(manifest, version);
-                if (version != "EngineProject 1") throw std::runtime_error("Project.engineproj missing or unsupported");
-                Engine::Scene::Scene loaded;
-                if (!Engine::Scene::SceneSerializer(loaded).DeserializeFromFile((root / "Scenes" / "Main.scene.yaml").string()))
-                    throw std::runtime_error("Cannot load scene");
-                auto& registry = loaded.GetRegistry();
-                Engine::ECS::View<Engine::Scene::IDComponent, Engine::Scene::ScriptComponent> scripts(registry);
-                scripts.Each([&](Engine::ECS::Entity, Engine::Scene::IDComponent& id, Engine::Scene::ScriptComponent& script)
+                if (m_Dialog == 0) m_Store.Create(m_Path.data(), scene);
+                else if (m_Dialog == 4) m_Store.SaveAs(m_Path.data(), scene);
+                else m_Store.Open(m_Path.data(), scene, m_Previous);
+                Remember();
+                Copy(m_Path, Root().string());
+                if (m_Dialog == 4)
                 {
-                    const auto filePath = ScriptPath(root, id.ID.Value());
-                    if (!std::filesystem::exists(filePath)) return;
-                    if (std::filesystem::file_size(filePath) > 8190) throw std::runtime_error("Script exceeds 8190 bytes");
-                    std::ifstream file(filePath);
-                    std::ostringstream data;
-                    data << file.rdbuf();
-                    script.Source = data.str();
-                    if (!file.eof() && file.fail()) throw std::runtime_error("Cannot read script file");
-                });
-                scene = std::move(loaded);
-                m_Root = root; m_Changed = true; m_Drafts.clear(); m_Status = "Project opened";
+                    m_Status = "Working in the new project copy";
+                    return true;
+                }
+                m_Changed = true;
+                m_Drafts.clear();
+                m_Status = m_Dialog == 0 ? "Project created" :
+                    m_Previous ? "Previous save loaded. Save to keep it." :
+                    m_Store.IsLegacy() ? "Legacy project. Saving upgrades to format 2." : "Project opened";
+                m_Previous = false;
                 return true;
             }
             catch (const std::exception& e) { m_Status = e.what(); return false; }
@@ -233,16 +237,30 @@ namespace Sandbox
 
         void Save(Engine::Scene::Scene& scene)
         {
-            if (IsOpen() && Write(m_Root, scene)) m_Status = "Project saved";
+            try
+            {
+                m_Store.Save(scene);
+                m_Status = "Project saved";
+            }
+            catch (const std::exception& e)
+            {
+                m_SaveError = e.what();
+                m_Status = m_SaveError;
+                ImGui::OpenPopup("Save failed");
+            }
         }
 
         bool m_ShowHelp = false, m_Debug = false;
         size_t m_Step = 0;
         std::vector<Engine::Scene::BehaviorCommand> m_DebugCommands;
         Engine::Scene::TransformComponent m_DebugTransform;
-        std::filesystem::path m_Root;
+        std::filesystem::path m_History;
+        std::vector<std::string> m_Recent;
+        Engine::ProjectStore m_Store;
+        std::string m_SaveError;
+        bool m_Previous = false;
         std::array<char, 1024> m_Path{};
-        std::unordered_map<uint64_t, std::array<char, 8192>> m_Drafts;
+        std::unordered_map<uint64_t, std::array<char, Engine::ProjectStore::MaxScriptBytes + 1>> m_Drafts;
         std::string m_Status = "Ready";
         int m_Request = -1;
         int m_Dialog = 0;

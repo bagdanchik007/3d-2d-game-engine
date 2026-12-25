@@ -8,6 +8,7 @@
                 if (ImGui::MenuItem("New Project", "Ctrl+N")) m_Workspace.RequestAction(0);
                 if (ImGui::MenuItem("Open Project", "Ctrl+O")) m_Workspace.RequestAction(1);
                 if (ImGui::MenuItem("Save Project", "Ctrl+S", false, m_Workspace.IsOpen())) m_Workspace.RequestAction(2);
+                if (ImGui::MenuItem("Save Project As...", "Ctrl+Shift+S", false, m_Workspace.IsOpen())) m_Workspace.RequestAction(4);
                 if (ImGui::MenuItem("Close Project", nullptr, false, m_Workspace.IsOpen())) m_Workspace.RequestAction(3);
                 ImGui::EndMenu();
             }

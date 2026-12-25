@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.2.0 – in Entwicklung
+## 0.3.0 – Projektverwaltung
+
+- Der Starttest prüft OpenGL und die Editoroberfläche. Unter Linux läuft er direkt aus dem entpackten CI-Paket.
+
+- Save Project As erstellt unabhängige Projektkopien aus dem aktuellen Bearbeitungsstand. Zuletzt geöffnete Projekte sind lokal erreichbar.
+
+- Gleichzeitige Speicherzugriffe sind gesperrt. Der Editor meldet Speicherfehler im Dialog und akzeptiert Skripte bis 8191 Bytes. Projektordner werden erst nach erfolgreicher Erstellung veröffentlicht.
+
+- ProjectStore trennt Dateizugriffe vom Editor. Ordner und Manifest lassen sich direkt öffnen.
+- Projektformat 2 legt für Szene und Skripte einen Speicherstand pro Speichervorgang an. Alte Projekte werden erst beim Speichern migriert.
+- Open previous save öffnet den Vorgänger. Bei einem zwischenzeitlichen Speicherstand aus einem anderen Fenster wird das Speichern abgelehnt.
+
+## 0.2.0 – 3D-Editor
 
 - Der Editor unterstützt 3D-Projekte, Terrain, Materialien, lokale Assets, Playtest, Skriptbefehle und lineare Graphen.
 - 2D-Renderer, orthografische Kamera und zugehörige Demos entfernt. Die frühere Implementierung bleibt unter v0.1.0 verfügbar.

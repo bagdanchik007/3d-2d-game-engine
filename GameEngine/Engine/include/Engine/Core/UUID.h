@@ -20,8 +20,8 @@ namespace Engine
     private:
         static uint64_t GenerateRandom() noexcept
         {
-            static std::mt19937_64 generator(std::random_device{}());
-            static std::uniform_int_distribution<uint64_t> distribution;
+            static thread_local std::mt19937_64 generator(std::random_device{}());
+            static thread_local std::uniform_int_distribution<uint64_t> distribution;
             return distribution(generator);
         }
 

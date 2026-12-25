@@ -1,6 +1,18 @@
 # Editor
 
-**Implementiert** sind Projektordner mit Project.engineproj, Scenes/Main.scene.yaml, Assets und Scripts. Strg+N legt ein neues Verzeichnis an. Strg+O öffnet den Ordner mit dem Manifest. Strg+S speichert die Szene und die Skripte. Lokale Projekte unter Projects sind von Git ausgeschlossen.
+## Projektformat 2 ab Version 0.3.0
+
+- Strg+N erstellt ein Projekt in einem neuen Ordner. Strg+O akzeptiert den Ordner oder Project.engineproj. Unter Projects bleiben eigene Projekte lokal.
+- Strg+S schreibt Szene und Skripte unter Saves/<ID>/Scenes/Main.scene.yaml und Saves/<ID>/Scripts. In Project.engineproj steht die aktive ID in Zeile zwei und die vorherige in Zeile drei. Externe Skriptänderungen vor dem Speichern durch erneutes Öffnen laden.
+- Ein Projekt aus 0.2.0 bleibt beim Öffnen unverändert. Erst Speichern stellt das Manifest auf Format 2 um. Eine Kopie anlegen, falls das Projekt weiterhin in 0.2.0 geöffnet werden soll. Die bisherigen Scenes- und Scripts-Ordner bleiben erhalten.
+- Zum Wiederherstellen Strg+O drücken, **Open previous save** aktivieren und das Projekt öffnen. Nach Prüfung mit Strg+S einen neuen Stand anlegen. Das funktioniert auch bei defekter aktueller Szene, solange das Manifest lesbar ist.
+- Assets und Editor-Einstellungen werden gemeinsam genutzt. Alte und unvollständige Speicherordner werden nicht automatisch gelöscht. Für ein vollständiges Backup den gesamten Projektordner kopieren. Eine exklusive Dateisperre schützt den Speichervorgang. Bei einem Konflikt bleibt die Szene im Editor erhalten. Vor dem erneuten Öffnen eigene Änderungen sichern. Die Datei .save.lock darf bestehen bleiben. Skripte dürfen bis zu 8191 Bytes enthalten.
+
+## Projektkopien
+
+**File → Save Project As** oder Strg+Umschalt+S speichert die aktuelle Szene in einem neuen Ordner außerhalb des Projekts. Danach arbeitest du direkt in der Kopie. Sie enthält angewendete Skripte, Assets, Plugins und EditorTabs.json. Nicht angewendete Skriptentwürfe und frühere Speicherstände gehören nicht zur Kopie. Verknüpfungen in den Asset-Ordnern werden abgelehnt. Bei einem Konflikt mit einer anderen Sitzung so die eigene Arbeit sichern.
+
+Strg+O zeigt unter **Recent projects** bis zu acht Pfade. Der lokale Verlauf liegt in .engine-lab/recent.txt unter LOCALAPPDATA auf Windows beziehungsweise HOME auf Linux.
 
 ## Kurzer Funktionstest
 

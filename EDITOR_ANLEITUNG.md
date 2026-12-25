@@ -30,6 +30,6 @@ Kommentare beginnen mit `#`. Die Sprache steuert Transformationen. Physikkörper
 
 ## Dateien
 
-Ein Projekt enthält `Project.engineproj`, `Scenes/Main.scene.yaml`, den Ordner `Assets` und je angehängtem Skript eine Datei in `Scripts` mit der Objekt-ID als Namen. Beim Öffnen werden vorhandene Skriptdateien eingelesen. Beim Speichern überschreibt der Editor diese Dateien mit dem übernommenen Text. Nach externen Änderungen das Projekt erneut öffnen, bevor gespeichert wird.
+Ab 0.3.0 verwaltet Project.engineproj die Speicherstände für Szenen und Skripte unter Saves. Der Ordner Assets bleibt gemeinsam. [Migration und Wiederherstellung](docs/EDITOR.md)
 
 Beim Wechsel oder Schließen eines Projekts gehen nicht gespeicherte Änderungen verloren. Die Projektfunktionen stehen im OpenGL-Editor zur Verfügung. Die Windows-Software-Vorschau dient weiterhin der Demo auf Rechnern ohne ausreichende OpenGL-Unterstützung.

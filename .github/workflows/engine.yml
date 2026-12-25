@@ -48,7 +48,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build xorg-dev libgl1-mesa-dev
+          sudo apt-get install -y ninja-build xorg-dev libgl1-mesa-dev xvfb xauth libgl1-mesa-dri
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
@@ -70,6 +70,16 @@ jobs:
           mkdir package
           cp -r build/bin/Sandbox* build/bin/assets Examples docs README.md VERSION CHANGELOG.md WORLD_TOOLS.md CONTRIBUTING.md ROADMAP.md build/results.xml package/
           cmake -E chdir package cmake -E tar cf ../Editor-${{ runner.os }}.zip --format=zip .
+      - name: Start packaged editor with Mesa
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          unzip -q Editor-Linux.zip -d smoke
+          chmod +x smoke/Sandbox
+          timeout 45s xvfb-run -a ./smoke/Sandbox --smoke-test | tee startup.log
+          grep -q 'Editor smoke test passed' startup.log
+        shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Editor-${{ runner.os }}
