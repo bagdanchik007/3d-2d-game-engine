@@ -72,3 +72,11 @@ TEST_CASE_METHOD(Editing, "Transform history retains the most recent 128 operati
     History.Clear();
     REQUIRE_FALSE(History.CanRedo());
 }
+
+TEST_CASE_METHOD(Editing, "Undo skips objects whose transform was removed", "[history]")
+{
+    Move(2);
+    Level.GetRegistry().RemoveComponent<Engine::Scene::TransformComponent>(Cube);
+    REQUIRE(History.Apply(Level, false).IsNull());
+    REQUIRE_FALSE(History.CanUndo());
+}

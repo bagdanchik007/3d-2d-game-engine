@@ -68,7 +68,7 @@ namespace Engine::Editor
             {
                 const auto& edit = from.back();
                 const auto entity = scene.FindEntityByID(edit.Object);
-                if (!registry.IsValid(entity))
+                if (!registry.IsValid(entity) || !registry.HasComponent<Transform>(entity))
                 {
                     from.pop_back();
                     continue;

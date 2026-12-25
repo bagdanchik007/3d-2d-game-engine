@@ -30,6 +30,7 @@
             const auto e = m_SceneHierarchyPanel.GetSelectedEntity();
             if (m_MainTab == 1)
             {
+                ImGui::BeginDisabled(m_Mode == Mode::Physics);
                 if (ImGui::Button("Move")) m_ViewportTool = 1;
                 ImGui::SameLine(); if (ImGui::Button("Rotate")) m_ViewportTool = 2;
                 ImGui::SameLine(); if (ImGui::Button("Scale")) m_ViewportTool = 3;
@@ -42,6 +43,7 @@
                     p = {std::round(p.x), std::round(p.y), std::round(p.z)};
                     TrackTransform(e, before);
                 }
+                ImGui::EndDisabled();
                 ImGui::SameLine(); if (ImGui::Button("Group")) GroupSelected();
             }
             else if (m_MainTab == 2)

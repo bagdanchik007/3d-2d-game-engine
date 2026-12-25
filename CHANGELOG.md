@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.4.0 – in Entwicklung
+## 0.4.0 – 3D-Editor
+
+- Farbige Achsengriffe und Kamerafokus mit F. Transformationen beginnen nur innerhalb des Viewport-Bildes.
 
 - Auswahl im Viewport über die Dreiecke von Würfeln, Terrain und importierten Modellen.
 

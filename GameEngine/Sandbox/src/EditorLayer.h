@@ -374,6 +374,8 @@ namespace Sandbox
         std::unordered_map<std::string, std::shared_ptr<Engine::Mesh>> m_MeshCache;
         bool m_Drawer = true;
         Engine::Editor::TransformHistory m_History;
+        Engine::ECS::Entity m_DragEntity = Engine::ECS::NullEntity;
+        ImVec2 m_DragDirection{1, -1};
         int m_ViewportTool = 0, m_Axis = 0;
         std::vector<RuntimeEntry> m_Runtime;
         float m_ScriptTime = 0.0f;

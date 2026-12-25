@@ -62,7 +62,7 @@
             auto& transform = registry.GetComponent<Engine::Scene::TransformComponent>(entity);
             const auto beforeEdit = transform;
             const bool locked = registry.HasComponent<DemoAppearance>(entity) && registry.GetComponent<DemoAppearance>(entity).Locked;
-            ImGui::BeginDisabled(locked);
+            ImGui::BeginDisabled(locked || m_Mode == Mode::Physics);
             if (ImGui::Button("Snap Position"))
             {
                 transform.Position.x = std::round(transform.Position.x);
