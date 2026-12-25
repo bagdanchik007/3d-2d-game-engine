@@ -10,6 +10,8 @@
 #include "Engine/Editor/AssetBrowserPanel.h"
 #include "Engine/Editor/ConsolePanel.h"
 #include "Engine/Editor/InspectorPanel.h"
+#include "Engine/Editor/TransformHistory.h"
+#include "Engine/Editor/Picking.h"
 #include "Engine/Editor/ProfilerPanel.h"
 #include "Engine/Editor/SceneHierarchyPanel.h"
 #include "Engine/Editor/ViewportPanel.h"
@@ -251,6 +253,7 @@ namespace Sandbox
 #include "EditorActions.inl"
         void ResetScene()
         {
+            m_History.Clear();
             m_SceneHierarchyPanel.SetContext(nullptr);
             // Scene is non-copyable; destroy the existing roots before rebuilding.
             std::vector<Engine::ECS::Entity> roots;
@@ -370,6 +373,9 @@ namespace Sandbox
         ContentBrowser m_ContentBrowser;
         std::unordered_map<std::string, std::shared_ptr<Engine::Mesh>> m_MeshCache;
         bool m_Drawer = true;
+        Engine::Editor::TransformHistory m_History;
+        Engine::ECS::Entity m_DragEntity = Engine::ECS::NullEntity;
+        ImVec2 m_DragDirection{1, -1};
         int m_ViewportTool = 0, m_Axis = 0;
         std::vector<RuntimeEntry> m_Runtime;
         float m_ScriptTime = 0.0f;

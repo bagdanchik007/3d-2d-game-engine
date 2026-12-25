@@ -60,8 +60,9 @@
             std::memcpy(name.data(), tag.Name.data(), std::min(tag.Name.size(), name.size() - 1));
             if (ImGui::InputText("Name", name.data(), name.size())) tag.Name = name.data();
             auto& transform = registry.GetComponent<Engine::Scene::TransformComponent>(entity);
+            const auto beforeEdit = transform;
             const bool locked = registry.HasComponent<DemoAppearance>(entity) && registry.GetComponent<DemoAppearance>(entity).Locked;
-            ImGui::BeginDisabled(locked);
+            ImGui::BeginDisabled(locked || m_Mode == Mode::Physics);
             if (ImGui::Button("Snap Position"))
             {
                 transform.Position.x = std::round(transform.Position.x);
@@ -82,6 +83,7 @@
                 ImGui::DragFloat3("Scale", &transform.Scale.x, 0.1f, 0.01f, 1000.0f);
             }
             ImGui::EndDisabled();
+            TrackTransform(entity, beforeEdit);
             if (ImGui::BeginCombo("Parent", "Choose parent"))
             {
                 if (ImGui::Selectable("Root")) m_Scene.SetParent(entity, Engine::ECS::NullEntity);

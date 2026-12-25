@@ -14,6 +14,20 @@
 
 Strg+O zeigt unter **Recent projects** bis zu acht Pfade. Der lokale Verlauf liegt in .engine-lab/recent.txt unter LOCALAPPDATA auf Windows beziehungsweise HOME auf Linux.
 
+## Objekte auswählen
+
+Im Modus **Select** direkt auf den Würfel, das Terrain oder ein importiertes OBJ klicken. Die Auswahl folgt dem ersten getroffenen Dreieck vor der Kamera und wird im Outliner und im Details-Panel angezeigt. Ein Klick auf freien Hintergrund hebt die Auswahl auf. Für Objekte ohne sichtbare Geometrie den Outliner verwenden.
+
+## Achsengriffe und Kamera
+
+Nach der Auswahl den Mauszeiger über die Szene bewegen und F drücken. Die Kamera blickt auf den Ursprung des ausgewählten Objekts. Für Move, Rotate oder Scale den roten X-, grünen Y- oder blauen Z-Griff ziehen. Bei einer zur Kamera ausgerichteten Achse kann der Griff verdeckt sein. Dann die Achse oben auswählen und im Viewport ziehen.
+
+## Transformationen rückgängig machen
+
+Im 3D-Editor nimmt Strg+Z eine Transformation zurück. Strg+Y und Strg+Umschalt+Z wiederholen sie. Das Menü Edit bietet dieselben Aktionen. Position, Drehung und Skalierung aus Details, Snap und dem Viewport teilen sich 128 Schritte. Ein Ziehen zählt als ein Schritt. Vor dem Rückgängigmachen gesperrte Objekte wieder entsperren.
+
+Projektwechsel und Szenenwechsel leeren den Verlauf. Er enthält keine Änderungen an Skripten, Materialien, Terrain oder der Objekthierarchie. In der Physikdemo sind die Transformationswerkzeuge deaktiviert. Während der Simulation und bei Texteingabe bleiben die globalen Tastenkürzel aus.
+
 ## Kurzer Funktionstest
 
 1. Examples/Cube in einen eigenen Ordner unter Projects kopieren und diese Kopie öffnen.

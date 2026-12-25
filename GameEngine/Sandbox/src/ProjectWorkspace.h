@@ -54,6 +54,7 @@ namespace Sandbox
         std::filesystem::path Assets() const { return m_Store.Root() / "Assets"; }
         std::string Name() const { return IsOpen() ? m_Store.Root().filename().string() : "Demo workspace"; }
         const std::string& Status() const { return m_Status; }
+        bool SceneChangePending() const { return m_Changed; }
         bool TakeSceneChanged() { const bool changed = m_Changed; m_Changed = false; return changed; }
 
         void DrawToolbar(Engine::Scene::Scene& scene)

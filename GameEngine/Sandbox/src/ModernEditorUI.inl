@@ -1,5 +1,25 @@
         void SelectTool(int tool) { m_Tool = tool; m_Drawer = true; }
 
+        void TrackTransform(Engine::ECS::Entity entity, const Engine::Scene::TransformComponent& before)
+        {
+            if (m_Mode != Mode::Volume || m_ScriptPlaying || m_Playtest) return;
+            auto& registry = m_Scene.GetRegistry();
+            m_History.Record(registry.GetComponent<Engine::Scene::IDComponent>(entity).ID,
+                before, registry.GetComponent<Engine::Scene::TransformComponent>(entity),
+                ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsAnyItemActive());
+        }
+
+        void ApplyHistory(bool redo)
+        {
+            const auto entity = m_History.Apply(m_Scene, redo);
+            if (entity.IsNull()) m_Workspace.SetStatus("No editable transform. Check object lock.");
+            else
+            {
+                m_SceneHierarchyPanel.SetSelectedEntity(entity);
+                m_Workspace.SetStatus(redo ? "Transform reapplied" : "Transform undone");
+            }
+        }
+
         void DrawMenus()
         {
             if (!ImGui::BeginMenuBar()) return;
@@ -11,6 +31,23 @@
                 if (ImGui::MenuItem("Save Project As...", "Ctrl+Shift+S", false, m_Workspace.IsOpen())) m_Workspace.RequestAction(4);
                 if (ImGui::MenuItem("Close Project", nullptr, false, m_Workspace.IsOpen())) m_Workspace.RequestAction(3);
                 ImGui::EndMenu();
+            }
+            const bool editing = !m_Workspace.SceneChangePending() && m_Mode == Mode::Volume && !m_ScriptPlaying && !m_Playtest;
+            if (ImGui::BeginMenu("Edit", editing))
+            {
+                if (ImGui::MenuItem("Undo transform", "Ctrl+Z", false, m_History.CanUndo())) ApplyHistory(false);
+                if (ImGui::MenuItem("Redo transform", "Ctrl+Y", false, m_History.CanRedo())) ApplyHistory(true);
+                ImGui::EndMenu();
+            }
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+                (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsAnyItemActive()))
+                m_History.EndGesture();
+            if (editing && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().WantTextInput &&
+                !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+                !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup))
+            {
+                if (ImGui::IsKeyPressed(ImGuiKey_Z, false)) ApplyHistory(ImGui::GetIO().KeyShift);
+                else if (ImGui::IsKeyPressed(ImGuiKey_Y, false)) ApplyHistory(true);
             }
             if (ImGui::BeginMenu("View"))
             {
@@ -40,6 +77,7 @@
 
         void DrawViewportTools()
         {
+            if (m_Mode == Mode::Physics) { ImGui::TextDisabled("Physics demo | Select only"); return; }
             const char* names[] = {"Select", "Move", "Rotate", "Scale"};
             for (int i = 0; i < 4; ++i)
             {
@@ -65,17 +103,106 @@
             }
         }
 
+        void PickObject()
+        {
+            if ((m_Mode != Mode::Physics && m_ViewportTool != 0) || !m_ViewportPanel.IsHovered() ||
+                !ImGui::IsMouseClicked(ImGuiMouseButton_Left)) return;
+            const auto a = m_ViewportPanel.ImageMin(), b = m_ViewportPanel.ImageMax();
+            const auto mouse = ImGui::GetMousePos();
+            if (mouse.x < a.x || mouse.x >= b.x || mouse.y < a.y || mouse.y >= b.y) return;
+            const auto ray = Engine::Editor::PickSegment::FromViewport(
+                m_CameraController.GetCamera().GetViewProjectionMatrix().Inverse(),
+                (mouse.x - a.x) / (b.x - a.x), (mouse.y - a.y) / (b.y - a.y));
+            auto& registry = m_Scene.GetRegistry();
+            auto selected = Engine::ECS::NullEntity;
+            float nearest = 2.0f;
+            Engine::ECS::View<DemoAppearance> objects(registry);
+            objects.Each([&](Engine::ECS::Entity e, DemoAppearance&)
+            {
+                auto mesh = m_CubeMesh;
+                if (registry.HasComponent<Engine::Scene::TerrainComponent>(e))
+                {
+                    const auto id = registry.GetComponent<Engine::Scene::IDComponent>(e).ID.Value();
+                    const auto it = m_TerrainCache.find(id);
+                    if (it == m_TerrainCache.end()) return;
+                    mesh = it->second.Mesh;
+                }
+                else if (registry.HasComponent<Engine::Scene::MeshComponent>(e))
+                    mesh = MeshForPath(registry.GetComponent<Engine::Scene::MeshComponent>(e).AssetPath);
+                if (mesh && ray.Hit(m_Scene.GetWorldTransform(e), mesh->Positions(), mesh->Indices(), nearest))
+                    selected = e;
+            });
+            m_SceneHierarchyPanel.SetSelectedEntity(selected);
+        }
+
         void ApplyViewportDrag()
         {
-            if (!m_ViewportTool || m_ScriptPlaying || !m_ViewportPanel.IsHovered() ||
-                !ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) return;
+            using namespace Engine::Math;
             const auto entity = m_SceneHierarchyPanel.GetSelectedEntity();
             auto& registry = m_Scene.GetRegistry();
+            const auto a = m_ViewportPanel.ImageMin(), b = m_ViewportPanel.ImageMax();
+            const auto mouse = ImGui::GetMousePos();
+            const bool inside = m_ViewportPanel.IsHovered() && mouse.x >= a.x && mouse.x < b.x &&
+                mouse.y >= a.y && mouse.y < b.y && !m_WasNavigating;
+            const bool clicked = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+            if (clicked || !ImGui::IsMouseDown(ImGuiMouseButton_Left)) m_DragEntity = Engine::ECS::NullEntity;
             if (!registry.IsValid(entity)) return;
-            if (registry.HasComponent<DemoAppearance>(entity) && registry.GetComponent<DemoAppearance>(entity).Locked) return;
+            const auto world = m_Scene.GetWorldTransform(entity);
+            const auto center = (world * Vec4(0, 0, 0, 1)).XYZ();
+            auto& camera = m_CameraController.GetCamera();
+            if (inside && !ImGui::GetIO().WantTextInput && !ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F, false))
+            {
+                const float extent = std::max({(world * Vec4(1,0,0,0)).XYZ().Length(),
+                    (world * Vec4(0,1,0,0)).XYZ().Length(), (world * Vec4(0,0,1,0)).XYZ().Length()});
+                camera.SetPosition(center - camera.GetForward() * std::max(2.0f, extent * 3.5f));
+            }
+            if (m_Mode != Mode::Volume || !m_ViewportTool || (registry.HasComponent<DemoAppearance>(entity) &&
+                registry.GetComponent<DemoAppearance>(entity).Locked)) return;
+            const auto vp = camera.GetViewProjectionMatrix();
+            const auto clip = vp * Vec4(center, 1);
+            if (clip.w <= 0.001f || std::abs(clip.z) > clip.w) return;
+            const auto project = [&](const Vec4& p)
+            {
+                return ImVec2(a.x + (b.x - a.x) * (1 + p.x / p.w) * 0.5f,
+                              a.y + (b.y - a.y) * (1 - p.y / p.w) * 0.5f);
+            };
+            const auto origin = project(clip);
+            const auto parent = m_Scene.GetParent(entity);
+            const auto basis = m_ViewportTool == 1 ?
+                (parent.IsNull() ? Mat4::Identity() : m_Scene.GetWorldTransform(parent)) : world;
+            const Vec3 axes[] = {{1,0,0}, {0,1,0}, {0,0,1}};
+            const ImU32 colors[] = {IM_COL32(255,97,102,255), IM_COL32(85,231,154,255), IM_COL32(95,174,255,255)};
+            const char* labels[] = {"X", "Y", "Z"};
+            auto* draw = ImGui::GetForegroundDrawList();
+            draw->PushClipRect({a.x,a.y}, {b.x,b.y}, true);
+            if (inside && clicked)
+            {
+                m_DragEntity = entity;
+                m_DragDirection = {1, -1};
+            }
+            for (int i = 0; i < 3; ++i)
+            {
+                const auto point = clip + vp * (basis * Vec4(axes[i], 0)) * 0.1f;
+                if (point.w <= 0.001f) continue;
+                const auto screen = project(point);
+                const float dx = screen.x - origin.x, dy = screen.y - origin.y;
+                const float length = std::sqrt(dx * dx + dy * dy);
+                if (length < 0.001f) continue;
+                const ImVec2 dir{dx / length, dy / length};
+                const ImVec2 tip{origin.x + 58 * dir.x, origin.y + 58 * dir.y};
+                const bool hover = inside && std::hypot(mouse.x - tip.x, mouse.y - tip.y) < 13.0f;
+                if (hover && clicked) { m_Axis = i; m_DragDirection = dir; }
+                draw->AddLine(origin, tip, colors[i], i == m_Axis ? 4.0f : 2.0f);
+                draw->AddCircleFilled(tip, hover ? 12.0f : 9.0f, colors[i]);
+                draw->AddText({tip.x - 4, tip.y - 7}, IM_COL32(12,18,28,255), labels[i]);
+            }
+            draw->PopClipRect();
+            if (!inside || clicked || m_DragEntity != entity ||
+                !ImGui::IsMouseDragging(ImGuiMouseButton_Left, 1.0f)) return;
             auto& t = registry.GetComponent<Engine::Scene::TransformComponent>(entity);
+            const auto before = t;
             const auto delta = ImGui::GetIO().MouseDelta;
-            const float amount = (delta.x - delta.y) * 0.01f;
+            const float amount = (delta.x * m_DragDirection.x + delta.y * m_DragDirection.y) * 0.01f;
             Engine::Math::Vec3 axis{0, 0, 0};
             if (m_Axis == 0) axis.x = 1.0f;
             else if (m_Axis == 1) axis.y = 1.0f;
@@ -88,6 +215,7 @@
                 float& scale = m_Axis == 0 ? t.Scale.x : m_Axis == 1 ? t.Scale.y : t.Scale.z;
                 scale = std::clamp(scale + amount, 0.01f, 1000.0f);
             }
+            TrackTransform(entity, before);
         }
 
         std::shared_ptr<Engine::Mesh> MeshForPath(const std::string& relative)
@@ -151,6 +279,7 @@
             else ImGui::TextDisabled("Project editing paused");
             if (m_Workspace.TakeSceneChanged())
             {
+                m_History.Clear();
                 m_Runtime.clear(); m_ScriptPlaying = false; m_Bodies.clear();
                 m_World = std::make_unique<Engine::Physics::PhysicsWorld>();
                 m_Mode = Mode::Volume; m_Playing = false;
@@ -239,6 +368,7 @@
             {
                 const auto dropped = m_ViewportPanel.TakeDroppedAsset();
                 if (!dropped.empty()) AssignAsset(dropped);
+                PickObject();
                 ApplyViewportDrag();
             }
             if (m_Playtest)

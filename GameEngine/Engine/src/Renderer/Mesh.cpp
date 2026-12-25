@@ -10,8 +10,10 @@
 namespace Engine
 {
     Mesh::Mesh(const std::vector<MeshVertex>& vertices, const std::vector<uint32_t>& indices)
-        : m_VertexArray(VertexArray::Create()), m_IndexCount(static_cast<uint32_t>(indices.size()))
+        : m_VertexArray(VertexArray::Create()), m_IndexCount(static_cast<uint32_t>(indices.size())), m_Indices(indices)
     {
+        m_Positions.reserve(vertices.size());
+        for (const auto& vertex : vertices) m_Positions.push_back(vertex.Position);
         const auto vertexBuffer = VertexBuffer::Create(
             reinterpret_cast<const float*>(vertices.data()),
             static_cast<uint32_t>(vertices.size() * sizeof(MeshVertex)));

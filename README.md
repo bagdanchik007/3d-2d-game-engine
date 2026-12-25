@@ -1,8 +1,8 @@
 # 3D Game Engine
 
-Ein 3D-Editor in C++20 mit eigener Szenenverwaltung, Entity-Component-System, OpenGL-Renderer und Dear ImGui. Version **0.3.0** ergänzt Projektkopien und die Wiederherstellung von Speicherständen. Der [ursprüngliche 2D-/3D-Stand](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.1.0) bleibt abrufbar.
+Ein 3D-Editor in C++20 mit eigener Szenenverwaltung, Entity-Component-System, OpenGL-Renderer und Dear ImGui. Version **0.4.0** ergänzt direkte Auswahl im Viewport, Achsengriffe und einen Transformationsverlauf. Der [ursprüngliche 2D-/3D-Stand](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.1.0) bleibt abrufbar.
 
-[Version 0.3.0 herunterladen](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.3.0) · [Speicherstände und Migration](docs/EDITOR.md)
+[Version 0.4.0 herunterladen](https://github.com/bagdanchik007/3d-2d-game-engine/releases/tag/v0.4.0) · [Speicherstände und Migration](docs/EDITOR.md)
 
 ## In fünf Minuten zur ersten Szene
 
