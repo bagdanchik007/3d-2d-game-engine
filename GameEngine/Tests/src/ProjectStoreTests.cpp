@@ -4,6 +4,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <fstream>
+#include <future>
+#include <barrier>
 
 namespace
 {
@@ -24,11 +26,11 @@ namespace
         }
         fs::path Current() const
         {
-            std::ifstream manifest(Root / "Cube/Project.engineproj");
+            std::ifstream manifest(Store.Root() / "Project.engineproj");
             std::string type, version, id;
             manifest >> type >> version >> id;
             REQUIRE(version == "2");
-            return Root / "Cube/Saves" / id;
+            return Store.Root() / "Saves" / id;
         }
     };
 }
@@ -89,17 +91,19 @@ TEST_CASE_METHOD(ProjectFixture, "Failed writes leave the active revision intact
     Store.Create(path, Scene);
     const auto before = Current();
     const auto object = Scene.CreateEntity("Oversize");
-    Scene.GetRegistry().AddComponent<Engine::Scene::ScriptComponent>(object).Source.assign(8191, 'a');
+    const auto id = Scene.GetRegistry().GetComponent<Engine::Scene::IDComponent>(object).ID;
+    Scene.GetRegistry().AddComponent<Engine::Scene::ScriptComponent>(object).Source.assign(8192, 'a');
     REQUIRE_THROWS(Store.Save(Scene));
     REQUIRE(Current() == before);
     Store.Open(path, Scene);
+    REQUIRE(Scene.FindEntityByID(id).IsNull());
     REQUIRE_THROWS(Store.Open(path, Scene, true));
 }
 
 TEST_CASE_METHOD(ProjectFixture, "Unknown formats and unsafe revision names are rejected", "[project]")
 {
     Store.Create(Root / "Cube", Scene);
-    for (const auto* header : {"EngineProject 99", "EngineProject 2\n../other\n-", "EngineProject 2\n3\n../"})
+    for (const auto* header : {"EngineProject 2 123 123", "EngineProject 99", "EngineProject 2\n../other\n-", "EngineProject 2\n3\n../"})
     {
         std::ofstream(Root / "Project.engineproj") << header;
         REQUIRE_THROWS(Store.Open(Root, Scene));
@@ -117,4 +121,53 @@ TEST_CASE_METHOD(ProjectFixture, "Saving from an outdated session requires reope
     REQUIRE_THROWS(other.Save(copy));
     other.Open(Store.Root(), copy);
     other.Save(copy);
+}
+
+TEST_CASE_METHOD(ProjectFixture, "Folder and manifest paths remain distinct", "[project]")
+{
+    const auto path = Root / "Project.engineproj";
+    Store.Create(path / "", Scene);
+    REQUIRE(Store.Root() == path);
+    Store.Open(path / "", Scene);
+    REQUIRE(Store.Root() == path);
+    Store.Open(path / "Project.engineproj", Scene);
+#ifdef _WIN32
+    Store.Open(path / "PROJECT.ENGINEPROJ", Scene);
+#endif
+    REQUIRE(Store.Root() == path);
+    Store.Save(Scene);
+    Store.Save(Scene);
+    REQUIRE_THROWS(Store.Open(Current() / "Scenes/Main.scene.yaml", Scene));
+}
+
+TEST_CASE_METHOD(ProjectFixture, "Largest editor script survives saving and reopening", "[project]")
+{
+    Store.Create(Root / "Cube", Scene);
+    const auto entity = Scene.CreateEntity("Script");
+    const auto id = Scene.GetRegistry().GetComponent<Engine::Scene::IDComponent>(entity).ID;
+    const std::string source(8191, '#');
+    Scene.GetRegistry().AddComponent<Engine::Scene::ScriptComponent>(entity).Source = source;
+    Store.Save(Scene);
+    Store.Open(Store.Root(), Scene);
+    REQUIRE(Scene.GetRegistry().GetComponent<Engine::Scene::ScriptComponent>(Scene.FindEntityByID(id)).Source == source);
+}
+
+TEST_CASE_METHOD(ProjectFixture, "Only one concurrent editor can publish the same base", "[project]")
+{
+    Store.Create(Root / "Cube", Scene);
+    Engine::ProjectStore other;
+    Engine::Scene::Scene copy;
+    other.Open(Store.Root(), copy);
+    std::barrier start(2);
+    auto save = [&](Engine::ProjectStore& project, Engine::Scene::Scene& scene)
+    {
+        start.arrive_and_wait();
+        try { project.Save(scene); return true; }
+        catch (const std::runtime_error&) { return false; }
+    };
+    auto first = std::async(std::launch::async, [&] { return save(Store, Scene); });
+    const bool second = save(other, copy);
+    REQUIRE(first.get() != second);
+    Store.Open(Root / "Cube", Scene);
+    Store.Save(Scene);
 }

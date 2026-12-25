@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 
@@ -11,6 +12,7 @@ namespace Engine
     class ProjectStore
     {
     public:
+        static constexpr std::size_t MaxScriptBytes = 8191;
         void Create(const std::filesystem::path& path, Scene::Scene& scene);
         void Open(const std::filesystem::path& path, Scene::Scene& scene, bool previous = false);
         void Save(Scene::Scene& scene);

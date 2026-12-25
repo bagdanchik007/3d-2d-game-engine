@@ -60,6 +60,14 @@ namespace Sandbox
             ImGui::SameLine();
             if (ImGui::Button("Close Project")) ImGui::OpenPopup("Close project?");
             ImGui::EndDisabled();
+            if (ImGui::BeginPopupModal("Save failed", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::PushTextWrapPos(420.0f);
+                ImGui::TextUnformatted(m_SaveError.c_str());
+                ImGui::PopTextWrapPos();
+                if (ImGui::Button("OK")) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
             if (ImGui::BeginPopupModal("Close project?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextUnformatted("Close the project and return to the demo? Unsaved edits will be lost.");
@@ -176,7 +184,12 @@ namespace Sandbox
                 m_Store.Save(scene);
                 m_Status = "Project saved";
             }
-            catch (const std::exception& e) { m_Status = e.what(); }
+            catch (const std::exception& e)
+            {
+                m_SaveError = e.what();
+                m_Status = m_SaveError;
+                ImGui::OpenPopup("Save failed");
+            }
         }
 
         bool m_ShowHelp = false, m_Debug = false;
@@ -184,9 +197,10 @@ namespace Sandbox
         std::vector<Engine::Scene::BehaviorCommand> m_DebugCommands;
         Engine::Scene::TransformComponent m_DebugTransform;
         Engine::ProjectStore m_Store;
+        std::string m_SaveError;
         bool m_Previous = false;
         std::array<char, 1024> m_Path{};
-        std::unordered_map<uint64_t, std::array<char, 8192>> m_Drafts;
+        std::unordered_map<uint64_t, std::array<char, Engine::ProjectStore::MaxScriptBytes + 1>> m_Drafts;
         std::string m_Status = "Ready";
         int m_Request = -1;
         int m_Dialog = 0;
